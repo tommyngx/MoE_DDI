@@ -69,7 +69,13 @@ def infer_families(feature_name: str) -> tuple[str, ...]:
     families = tuple(
         family for family, pattern in FAMILY_PATTERNS.items() if pattern.search(feature_name)
     )
-    return families or ("Other",)
+    if families:
+        return families
+    if feature_name.startswith("1_") or feature_name.lower().startswith("druga"):
+        return ("DrugA",)
+    if feature_name.startswith("2_") or feature_name.lower().startswith("drugb"):
+        return ("DrugB",)
+    return ("Other",)
 
 
 def infer_schema(
