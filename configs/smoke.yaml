@@ -2,7 +2,7 @@ seed: 2026
 run_name: smoke
 
 data:
-  root: Dataset
+  root: Dataset/DDI2025
   train_files: [train_extracted.csv]
   validation_files: [validation_extracted.csv]
   test_files: [test_extracted.csv]

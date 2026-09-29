@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 import torch
 
+from config import resolve_stats_path
 from engine import _load_pretrained_weights
 from train import apply_overrides, build_parser
 
@@ -45,6 +46,15 @@ def test_train_uses_shared_statistics_cache_outside_raw_data_folder(tmp_path):
     resolved = apply_overrides(config, args)
 
     assert resolved["data"]["stats_path"] == str(data_dir.resolve() / "train_stats.npz")
+
+
+def test_bare_statistics_filename_resolves_inside_dataset(tmp_path):
+    config = {
+        "_project_root": str(tmp_path),
+        "data": {"root": "Dataset/DDI2025", "stats_path": "train_stats.npz"},
+    }
+
+    assert resolve_stats_path(config) == tmp_path / "Dataset/DDI2025/train_stats.npz"
 
 
 def test_load_pretrained_project_checkpoint(tmp_path):

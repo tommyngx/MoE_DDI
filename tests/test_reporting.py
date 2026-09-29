@@ -66,5 +66,7 @@ def test_summary_contains_hyperparameters_and_results(tmp_path):
     )
     text = path.read_text(encoding="utf-8")
     assert "MoEDDI EXPERIMENT SUMMARY" in text
-    assert "Best validation macro_f1: 0.50000000" in text
+    assert "Selection metric: macro_f1" in text
+    assert "Selected validation macro_f1: 0.50000000" in text
+    assert text.count("Selected validation accuracy:") == 1
     assert "accuracy: 0.70000000" in text

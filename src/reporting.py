@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -88,18 +87,23 @@ def write_run_summary(
 
     if history:
         selection_metric = config["training"]["selection_metric"]
-        best = max(history, key=lambda row: float(row["validation"][selection_metric]))
+        selected = max(
+            history, key=lambda row: float(row["validation"][selection_metric])
+        )
         last = history[-1]
         completed_epochs = sum(int(row["epoch"] > 0) for row in history)
         _section(lines, "Training and validation result")
         lines.extend(
             [
                 f"Completed epochs: {completed_epochs}",
-                f"Best epoch: {best['epoch']}",
-                f"Best validation {selection_metric}: "
-                f"{best['validation'][selection_metric]:.8f}",
-                f"Best validation accuracy: {best['validation']['accuracy']:.8f}",
-                f"Best validation loss: {best['validation'].get('loss', float('nan')):.8f}",
+                f"Selection metric: {selection_metric}",
+                f"Selected epoch: {selected['epoch']}",
+                f"Selected validation accuracy: "
+                f"{selected['validation']['accuracy']:.8f}",
+                f"Selected validation macro_f1: "
+                f"{selected['validation']['macro_f1']:.8f}",
+                f"Selected validation loss: "
+                f"{selected['validation'].get('loss', float('nan')):.8f}",
                 f"Last train loss: {last['train_classification_loss']:.8f}",
                 f"Last validation loss: "
                 f"{last['validation'].get('loss', float('nan')):.8f}",

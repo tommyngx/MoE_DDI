@@ -11,7 +11,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from config import resolve_dataset_tag, resolve_project_path, split_paths
+from config import resolve_dataset_tag, resolve_project_path, resolve_stats_path, split_paths
 from data import CsvBatchStream, discover_label_values, load_split_manifest
 from losses import build_loss
 from metrics import ClassificationMetrics
@@ -106,9 +106,7 @@ def _statistics_cache_fingerprint(config: dict, schema: DatasetSchema) -> str:
         "max_rows": config["preprocessing"].get("max_rows"),
         "min_std": config["preprocessing"].get("min_std", 1e-6),
         "split_manifest": (
-            identity(resolve_project_path(config, manifest_value))
-            if manifest_value
-            else None
+            identity(resolve_project_path(config, manifest_value)) if manifest_value else None
         ),
     }
     serialized = json.dumps(payload, sort_keys=True, separators=(",", ":"))
@@ -116,8 +114,7 @@ def _statistics_cache_fingerprint(config: dict, schema: DatasetSchema) -> str:
 
 
 def prepare_statistics(config: dict, schema: DatasetSchema, *, force: bool = False) -> Path:
-    data_root = resolve_project_path(config, config["data"]["root"])
-    dataset_stats_path = data_root / "train_stats.npz"
+    dataset_stats_path = resolve_stats_path(config)
 
     # Direct check: if train_stats.npz exists in data folder and not forced, run directly!
     if dataset_stats_path.is_file() and not force:
@@ -195,14 +192,13 @@ def evaluate_model(
         device,
         config,
         criterion=criterion,
+        collect_embeddings=False,
     )
     return aggregate, per_class, confusion
 
 
 def _entropy(probabilities: torch.Tensor) -> torch.Tensor:
-    return -(probabilities.clamp_min(1e-8) * probabilities.clamp_min(1e-8).log()).sum(
-        dim=-1
-    )
+    return -(probabilities.clamp_min(1e-8) * probabilities.clamp_min(1e-8).log()).sum(dim=-1)
 
 
 def evaluate_models(
@@ -213,6 +209,7 @@ def evaluate_models(
     config: dict,
     *,
     criterion: nn.Module | None = None,
+    collect_embeddings: bool = False,
 ) -> tuple[dict, list[dict], np.ndarray, np.ndarray, np.ndarray]:
     if not models:
         raise ValueError("At least one model is required for evaluation")
@@ -243,8 +240,16 @@ def evaluate_models(
             )
             for name in ("high", "medium", "low")
         }
-    collected_embeddings = []
-    collected_labels = []
+    # Never retain a complete split merely to make a visualization.  For a
+    # 3,780-feature test set this used to consume multiple GB and contradicted
+    # the otherwise streaming evaluation pipeline.  A deterministic bounded
+    # sample of the ten most frequent training classes is sufficient for the
+    # optional t-SNE diagnostic.
+    collected_embeddings: list[np.ndarray] = []
+    collected_labels: list[np.ndarray] = []
+    embedding_counts: dict[int, int] = {}
+    embedding_classes = set(np.argsort(statistics.class_counts)[::-1][:10].astype(int).tolist())
+    embedding_limit = int(config["evaluation"].get("tsne_max_samples_per_class", 300))
 
     with torch.inference_mode():
         for features, labels in stream:
@@ -254,8 +259,18 @@ def evaluate_models(
             )
             inputs = torch.from_numpy(transformed).to(device)
             targets = torch.from_numpy(labels).to(device)
-            collected_embeddings.append(transformed)
-            collected_labels.append(labels)
+            if collect_embeddings and embedding_limit > 0:
+                for class_id in embedding_classes:
+                    remaining = embedding_limit - embedding_counts.get(class_id, 0)
+                    if remaining <= 0:
+                        continue
+                    class_rows = np.flatnonzero(labels == class_id)[:remaining]
+                    if class_rows.size:
+                        collected_embeddings.append(transformed[class_rows].copy())
+                        collected_labels.append(labels[class_rows].copy())
+                        embedding_counts[class_id] = embedding_counts.get(class_id, 0) + len(
+                            class_rows
+                        )
             outputs = [_forward(member, inputs) for member in models]
             member_probabilities = torch.stack(
                 [torch.softmax(output.logits, dim=-1) for output in outputs],
@@ -284,9 +299,7 @@ def evaluate_models(
             confidence = 1.0 - predictive_entropy / np.log(probabilities.shape[1])
             uncertainty_sums["entropy"] += float(predictive_entropy.sum().item())
             uncertainty_sums["variance"] += float(variance.sum().item())
-            uncertainty_sums["mutual_information"] += float(
-                mutual_information.sum().item()
-            )
+            uncertainty_sums["mutual_information"] += float(mutual_information.sum().item())
             uncertainty_sums["confidence"] += float(confidence.sum().item())
 
             if stratum_metrics is not None:
@@ -305,10 +318,7 @@ def evaluate_models(
         aggregate["loss"] = total_loss / total_samples
     if total_samples:
         aggregate.update(
-            {
-                f"mean_{name}": value / total_samples
-                for name, value in uncertainty_sums.items()
-            }
+            {f"mean_{name}": value / total_samples for name, value in uncertainty_sums.items()}
         )
     if router_sum is not None and total_samples:
         aggregate["mean_router_probability"] = (router_sum / total_samples).tolist()
@@ -327,7 +337,7 @@ def evaluate_models(
     all_embeddings = (
         np.concatenate(collected_embeddings, axis=0)
         if collected_embeddings
-        else np.zeros((0, schema.num_features))
+        else np.zeros((0, len(statistics.mean)), dtype=np.float32)
     )
     all_labels = (
         np.concatenate(collected_labels, axis=0)
@@ -427,9 +437,7 @@ def _load_tddi_backbone_weights(
     if not value:
         return None
     if config["training"].get("pretrained_checkpoint"):
-        raise ValueError(
-            "Use either pretrained_checkpoint or tddi_pretrained_checkpoint, not both"
-        )
+        raise ValueError("Use either pretrained_checkpoint or tddi_pretrained_checkpoint, not both")
     if not hasattr(model, "load_tddi_state_dict"):
         raise ValueError("Configured model cannot import a T-DDI numerical checkpoint")
 
@@ -463,9 +471,7 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
     statistics = TrainStatistics.load(stats_path, schema)
     device = select_device(config["training"].get("device", "auto"))
     model = build_model(config, schema).to(device)
-    if hasattr(model, "fit_quantiles") and not config["training"].get(
-        "pretrained_checkpoint"
-    ):
+    if hasattr(model, "fit_quantiles") and not config["training"].get("pretrained_checkpoint"):
         quantile_stream = make_stream(
             config,
             schema,
@@ -477,8 +483,7 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
         )
         normalization = config["preprocessing"].get("normalization", "standardize")
         feature_batches = (
-            statistics.transform(features, normalization)
-            for features, _ in quantile_stream
+            statistics.transform(features, normalization) for features, _ in quantile_stream
         )
         rows_seen = model.fit_quantiles(feature_batches, seed=config["seed"])
         print(
@@ -487,22 +492,16 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
             flush=True,
         )
     pretrained_path = _load_pretrained_weights(model, config, schema, statistics, device)
-    tddi_pretrained_path = _load_tddi_backbone_weights(
-        model, config, schema, statistics
-    )
+    tddi_pretrained_path = _load_tddi_backbone_weights(model, config, schema, statistics)
     criterion = build_loss(config, statistics.class_counts, device)
     training_config = config["training"]
     optimizer_parameters = model.parameters()
-    backbone_lr_multiplier = float(
-        training_config.get("tddi_backbone_lr_multiplier", 1.0)
-    )
+    backbone_lr_multiplier = float(training_config.get("tddi_backbone_lr_multiplier", 1.0))
     if tddi_pretrained_path is not None and backbone_lr_multiplier != 1.0:
         tddi_parameters = list(model.tddi_parameters())
         tddi_parameter_ids = {id(parameter) for parameter in tddi_parameters}
         residual_parameters = [
-            parameter
-            for parameter in model.parameters()
-            if id(parameter) not in tddi_parameter_ids
+            parameter for parameter in model.parameters() if id(parameter) not in tddi_parameter_ids
         ]
         optimizer_parameters = [
             {"params": residual_parameters},
@@ -518,10 +517,7 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
     )
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimizer,
-        T_max=(
-            training_config.get("cosine_t_max")
-            or max(1, training_config["epochs"])
-        ),
+        T_max=(training_config.get("cosine_t_max") or max(1, training_config["epochs"])),
     )
     use_scaler = bool(training_config.get("mixed_precision", True) and device.type == "cuda")
     scaler = torch.amp.GradScaler("cuda", enabled=use_scaler)
@@ -537,8 +533,7 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
         info_dir / "label_mapping.yaml",
         {
             "internal_to_original": {
-                str(index): int(value)
-                for index, value in enumerate(statistics.label_values)
+                str(index): int(value) for index, value in enumerate(statistics.label_values)
             }
         },
     )
@@ -638,9 +633,7 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
             "pretrained_checkpoint": None,
             "tddi_pretrained_checkpoint": str(tddi_pretrained_path),
         }
-        best_value = float(
-            initial_validation[training_config["selection_metric"]]
-        )
+        best_value = float(initial_validation[training_config["selection_metric"]])
         _save_checkpoint(best_path, initial_checkpoint)
         print(
             "[epoch 0/T-DDI] "
@@ -695,19 +688,13 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
                 if output.global_logits is not None:
                     global_auxiliary_loss = criterion(output.global_logits, targets)
                 moe_auxiliary_term = (
-                    config["loss"].get("moe_auxiliary_weight", 0.0)
-                    * moe_auxiliary_loss
+                    config["loss"].get("moe_auxiliary_weight", 0.0) * moe_auxiliary_loss
                 )
                 global_auxiliary_term = (
-                    config["loss"].get("global_auxiliary_weight", 0.0)
-                    * global_auxiliary_loss
+                    config["loss"].get("global_auxiliary_weight", 0.0) * global_auxiliary_loss
                 )
-                balance_term = (
-                    config["loss"].get("moe_balance_weight", 0.0) * output.balance_loss
-                )
-                router_z_term = (
-                    config["loss"].get("router_z_weight", 0.0) * output.router_z_loss
-                )
+                balance_term = config["loss"].get("moe_balance_weight", 0.0) * output.balance_loss
+                router_z_term = config["loss"].get("router_z_weight", 0.0) * output.router_z_loss
                 loss = (
                     classification_loss
                     + moe_auxiliary_term
@@ -843,14 +830,12 @@ def evaluate_checkpoint(
     set_seed(config["seed"])
     schema = load_and_validate_schema(config)
     statistics = TrainStatistics.load(
-        resolve_project_path(config, config["data"]["stats_path"]),
+        resolve_stats_path(config),
         schema,
     )
     device = select_device(config["training"].get("device", "auto"))
     requested_values = (
-        list(checkpoint_path)
-        if isinstance(checkpoint_path, (list, tuple))
-        else [checkpoint_path]
+        list(checkpoint_path) if isinstance(checkpoint_path, (list, tuple)) else [checkpoint_path]
     )
     checkpoint_paths = []
     models = []
@@ -874,12 +859,10 @@ def evaluate_checkpoint(
             raise ValueError(
                 f"Checkpoint label vocabulary does not match training statistics: {resolved_path}"
             )
-        checkpoint_normalization = payload.get("config", {}).get(
-            "preprocessing", {}
-        ).get("normalization", "standardize")
-        requested_normalization = config["preprocessing"].get(
-            "normalization", "standardize"
+        checkpoint_normalization = (
+            payload.get("config", {}).get("preprocessing", {}).get("normalization", "standardize")
         )
+        requested_normalization = config["preprocessing"].get("normalization", "standardize")
         if checkpoint_normalization != requested_normalization:
             raise ValueError(
                 "Checkpoint normalization mode does not match evaluation config: "
@@ -911,6 +894,7 @@ def evaluate_checkpoint(
         device,
         config,
         criterion=criterion,
+        collect_embeddings=True,
     )
     for row in per_class:
         row["original_class_id"] = int(statistics.label_values[row["class"]])

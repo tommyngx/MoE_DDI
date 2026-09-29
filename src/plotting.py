@@ -14,8 +14,7 @@ def _series(history: list[dict], key: str, nested: str | None = None) -> list[fl
     if nested is None:
         return [float(row[key]) if row[key] is not None else float("nan") for row in history]
     return [
-        float(row[key][nested]) if row[key][nested] is not None else float("nan")
-        for row in history
+        float(row[key][nested]) if row[key][nested] is not None else float("nan") for row in history
     ]
 
 
@@ -49,7 +48,11 @@ def _plot_series(
     best_label_prefix: str = "Val",
     best_marker_color: str = "blue",
 ) -> None:
-    valid_pairs = [(float(v), int(e)) for v, e in zip(values, epochs) if not np.isnan(v)]
+    valid_pairs = [
+        (float(v), int(e))
+        for v, e in zip(values, epochs, strict=True)
+        if not np.isnan(v)
+    ]
     if not valid_pairs:
         return
 
@@ -116,21 +119,21 @@ def plot_training_history(
     dataset_tag: str | None = None,
     model_name: str | None = None,
 ) -> None:
-    """Update the main training plot in BB2 style with thick dark spines, off-white background, navy grid, and highlighted scatter points."""
+    """Update the main training plot with BB2 styling and highlighted points."""
     if not history:
         return
     epochs = _series(history, "epoch")
-    
+
     # BB2 / Modern Color Palette
-    c_train = "#d9534f"      # BB2 Red
-    c_val = "#22c55e"        # Green
-    c_acc = "#22c55e"        # Green
-    c_f1 = "#8b5cf6"         # Purple
-    c_aux1 = "#ef4444"       # Light red
-    c_aux2 = "#f59e0b"       # Amber
-    c_lr1 = "#0284c7"        # Sky Blue (1st Group)
-    c_lr2 = "#ec4899"        # Pink/Magenta (2nd Group)
-    c_scatter = "#1d4ed8"    # BB2 Highlight Blue
+    c_train = "#d9534f"  # BB2 Red
+    c_val = "#22c55e"  # Green
+    c_acc = "#22c55e"  # Green
+    c_f1 = "#8b5cf6"  # Purple
+    c_aux1 = "#ef4444"  # Light red
+    c_aux2 = "#f59e0b"  # Amber
+    c_lr1 = "#0284c7"  # Sky Blue (1st Group)
+    c_lr2 = "#ec4899"  # Pink/Magenta (2nd Group)
+    c_scatter = "#1d4ed8"  # BB2 Highlight Blue
 
     figure, axes = plt.subplots(2, 2, figsize=(15, 9.5), dpi=160)
 
@@ -140,7 +143,9 @@ def plot_training_history(
     # Subplot 1: Classification Loss
     s_train_loss = _series(history, "train_classification_loss")
     s_val_loss = _series(history, "validation", "loss")
-    _plot_series(axes[0, 0], epochs, s_train_loss, "Training Loss", c_train, mode="min", mark_best=False)
+    _plot_series(
+        axes[0, 0], epochs, s_train_loss, "Training Loss", c_train, mode="min", mark_best=False
+    )
     _plot_series(
         axes[0, 0],
         epochs,
@@ -153,7 +158,9 @@ def plot_training_history(
         best_label_prefix="Val Loss",
         best_marker_color=c_scatter,
     )
-    axes[0, 0].set_title("Training and Validation Loss", color="#222831", fontsize=12, fontweight="bold")
+    axes[0, 0].set_title(
+        "Training and Validation Loss", color="#222831", fontsize=12, fontweight="bold"
+    )
 
     # Subplot 2: Validation Metrics
     s_val_acc = _series(history, "validation", "accuracy")
@@ -180,14 +187,37 @@ def plot_training_history(
         best_label_prefix="Macro-F1",
         best_marker_color="#b91c1c",
     )
-    axes[0, 1].set_title("Validation Accuracy & Macro-F1", color="#222831", fontsize=12, fontweight="bold")
+    axes[0, 1].set_title(
+        "Validation Accuracy & Macro-F1", color="#222831", fontsize=12, fontweight="bold"
+    )
 
     # Subplot 3: Auxiliary & Regularization Losses
     s_balance = _series(history, "train_balance_loss")
     s_router_z = _series(history, "train_router_z_loss")
-    _plot_series(axes[1, 0], epochs, s_balance, "Balance Loss", "#06b6d4", mode="min", linewidth=1.8, mark_best=False)
-    _plot_series(axes[1, 0], epochs, s_router_z, "Router Z Loss", "#eab308", mode="min", linewidth=1.8, mark_best=False)
-    if "train_moe_auxiliary_loss" in history[0] and history[0]["train_moe_auxiliary_loss"] is not None:
+    _plot_series(
+        axes[1, 0],
+        epochs,
+        s_balance,
+        "Balance Loss",
+        "#06b6d4",
+        mode="min",
+        linewidth=1.8,
+        mark_best=False,
+    )
+    _plot_series(
+        axes[1, 0],
+        epochs,
+        s_router_z,
+        "Router Z Loss",
+        "#eab308",
+        mode="min",
+        linewidth=1.8,
+        mark_best=False,
+    )
+    if (
+        "train_moe_auxiliary_loss" in history[0]
+        and history[0]["train_moe_auxiliary_loss"] is not None
+    ):
         s_moe_aux = _series(history, "train_moe_auxiliary_loss")
         _plot_series(
             axes[1, 0],
@@ -201,20 +231,61 @@ def plot_training_history(
             best_label_prefix="Aux Loss",
             best_marker_color=c_scatter,
         )
-    if "train_global_auxiliary_loss" in history[0] and history[0]["train_global_auxiliary_loss"] is not None:
+    if (
+        "train_global_auxiliary_loss" in history[0]
+        and history[0]["train_global_auxiliary_loss"] is not None
+    ):
         s_global_aux = _series(history, "train_global_auxiliary_loss")
-        _plot_series(axes[1, 0], epochs, s_global_aux, "Global Aux", c_aux2, mode="min", linewidth=1.8, mark_best=False)
-    axes[1, 0].set_title("Auxiliary & Regularization Losses", color="#222831", fontsize=12, fontweight="bold")
+        _plot_series(
+            axes[1, 0],
+            epochs,
+            s_global_aux,
+            "Global Aux",
+            c_aux2,
+            mode="min",
+            linewidth=1.8,
+            mark_best=False,
+        )
+    axes[1, 0].set_title(
+        "Auxiliary & Regularization Losses", color="#222831", fontsize=12, fontweight="bold"
+    )
 
     # Subplot 4: Learning Rate (1st vs 2nd Group)
-    lr_1st = _series(history, "learning_rate_1st") if "learning_rate_1st" in history[0] else _series(history, "learning_rate")
-    _plot_series(axes[1, 1], epochs, lr_1st, "1st: Primary Head LR", c_lr1, mode="max", is_lr=True, mark_best=False)
-    
-    if "learning_rate_2nd" in history[0] and any(row.get("learning_rate_2nd") is not None for row in history):
-        lr_2nd = _series(history, "learning_rate_2nd")
-        _plot_series(axes[1, 1], epochs, lr_2nd, "2nd: Backbone LR", c_lr2, mode="max", is_lr=True, linestyle="--", mark_best=False)
+    lr_1st = (
+        _series(history, "learning_rate_1st")
+        if "learning_rate_1st" in history[0]
+        else _series(history, "learning_rate")
+    )
+    _plot_series(
+        axes[1, 1],
+        epochs,
+        lr_1st,
+        "1st: Primary Head LR",
+        c_lr1,
+        mode="max",
+        is_lr=True,
+        mark_best=False,
+    )
 
-    axes[1, 1].set_title("Learning Rate Schedule (1st & 2nd Groups)", color="#222831", fontsize=12, fontweight="bold")
+    if "learning_rate_2nd" in history[0] and any(
+        row.get("learning_rate_2nd") is not None for row in history
+    ):
+        lr_2nd = _series(history, "learning_rate_2nd")
+        _plot_series(
+            axes[1, 1],
+            epochs,
+            lr_2nd,
+            "2nd: Backbone LR",
+            c_lr2,
+            mode="max",
+            is_lr=True,
+            linestyle="--",
+            mark_best=False,
+        )
+
+    axes[1, 1].set_title(
+        "Learning Rate Schedule (1st & 2nd Groups)", color="#222831", fontsize=12, fontweight="bold"
+    )
     axes[1, 1].ticklabel_format(style="sci", axis="y", scilimits=(0, 0))
 
     # Apply BB2 styling to all subplots
@@ -224,7 +295,7 @@ def plot_training_history(
         axis.tick_params(axis="x", colors="#222831", labelsize=9)
         axis.tick_params(axis="y", colors="#222831", labelsize=9)
         axis.grid(True, linestyle="--", alpha=0.5, color="navy")
-        
+
         # BB2 thick dark spines around subplot
         for spine in axis.spines.values():
             spine.set_visible(True)
@@ -246,11 +317,21 @@ def plot_training_history(
     if elapsed_seconds > 0:
         total_time_str = _format_time(elapsed_seconds)
         avg_per_epoch = elapsed_seconds / max(1, epoch)
-        avg_time_str = f"{avg_per_epoch:.2f}s/epoch" if avg_per_epoch < 60 else _format_time(avg_per_epoch) + "/epoch"
+        avg_time_str = (
+            f"{avg_per_epoch:.2f}s/epoch"
+            if avg_per_epoch < 60
+            else _format_time(avg_per_epoch) + "/epoch"
+        )
         time_info = f" | Total: {total_time_str} ({avg_time_str})"
 
     model_title = _format_model_title(model_name)
-    figure.suptitle(f"{model_title} Training Progress (Epoch {epoch}){time_info}", color="#222831", fontsize=14, fontweight="bold", y=0.99)
+    figure.suptitle(
+        f"{model_title} Training Progress (Epoch {epoch}){time_info}",
+        color="#222831",
+        fontsize=14,
+        fontweight="bold",
+        y=0.99,
+    )
     figure.tight_layout()
 
     run_path = Path(run_dir)

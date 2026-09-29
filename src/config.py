@@ -63,6 +63,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "top_k": [1, 3, 5],
         "calibration_bins": 15,
         "confidence_thresholds": None,
+        # Evaluation is streaming.  Retain only a bounded, class-stratified
+        # descriptor sample for the optional t-SNE diagnostic.
+        "tsne_max_samples_per_class": 300,
     },
 }
 
@@ -121,6 +124,21 @@ def shared_stats_path(config: dict[str, Any]) -> Path:
     return data_root / "train_stats.npz"
 
 
+def resolve_stats_path(config: dict[str, Any]) -> Path:
+    """Resolve a configured statistics cache consistently for train and evaluation.
+
+    A bare filename is relative to the dataset directory, matching the CLI's
+    documented ``<data>/train_stats.npz`` default. Relative paths containing a
+    directory are project-relative, while absolute paths are preserved.
+    """
+    path = Path(config["data"].get("stats_path", "train_stats.npz"))
+    if path.is_absolute():
+        return path
+    if path.parent == Path("."):
+        return resolve_project_path(config, config["data"]["root"]) / path
+    return resolve_project_path(config, path)
+
+
 def split_paths(config: dict[str, Any], role: str) -> list[Path]:
     key = {"train": "train_files", "validation": "validation_files", "test": "test_files"}[role]
     data_root = resolve_project_path(config, config["data"]["root"])
@@ -148,9 +166,10 @@ def validate_config(config: dict[str, Any]) -> None:
         model = config["model"]
         if model.get("model_dim", 128) % model.get("num_heads", 4):
             raise ValueError("bishop model_dim must be divisible by num_heads")
-        if model.get(
-            "decoder_layers", model.get("encoder_layers", 2) + 1
-        ) > model.get("encoder_layers", 2) + 1:
+        if (
+            model.get("decoder_layers", model.get("encoder_layers", 2) + 1)
+            > model.get("encoder_layers", 2) + 1
+        ):
             raise ValueError("bishop decoder_layers cannot exceed encoder_layers + 1")
     if config["loss"]["name"] not in {"cross_entropy", "focal"}:
         raise ValueError(f"Unsupported loss.name: {config['loss']['name']}")
