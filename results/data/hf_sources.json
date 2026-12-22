@@ -1,0 +1,18 @@
+{
+  "note": "Raw datasets that the Hugging Face repo already holds. Fetch them straight onto the store (src/hf_fetch.py) instead of uploading them from a laptop.",
+  "repo": "TommyNgx/MoE_DDI",
+  "revision": "main",
+  "file": "Dataset.zip",
+  "url": "https://huggingface.co/TommyNgx/MoE_DDI/resolve/main/Dataset.zip",
+  "size": 4606344353,
+  "sha256": "8c475d6ee276b1806b35feff38f85ce7cd72de203cbf3b79705b64df368071b7",
+  "checked": "2026-12-23: sha256 equals the repo's LFS object id; 2,216 files in the zip match data/raw by size and CRC32",
+  "zip_prefix_to_raw": {
+    "Dataset/DDI2025/": "DDI2025",
+    "Dataset/DDI_FDA2026/": "FDA_DDI_92",
+    "Dataset/DeepDDI/": "DeepDDI",
+    "Dataset/README.md": "DATASET_README.md"
+  },
+  "also_on_hf": "paper checkpoints and logs (bishop_2026, moeddi_2026, tddi_2026, tabtransformer_2026, *_DeepDDI, *_DDI_FDA2026); trained on the original splits, so not used for new runs and not copied to the store",
+  "not_on_hf": ["data/raw/DDIMDL", "data/raw/DDInter2", "data/raw/TWOSIDES", "data/standard (clean tables, descriptors, variants)", "data/standard_pack"]
+}

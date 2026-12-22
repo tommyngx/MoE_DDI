@@ -1,0 +1,182 @@
+[
+ {
+  "config": "tddi.yaml",
+  "model": "tddi_mlp",
+  "total_params": 87098938,
+  "active_params_if_sparse": 87098938,
+  "approx_forward_flops_dense_compute": 174197876,
+  "approx_forward_flops_if_sparse": 174197876,
+  "cpu_latency_ms_per_batch_dense_compute": 19.1,
+  "batch": 64
+ },
+ {
+  "config": "moeddi.yaml",
+  "model": "moeddi",
+  "total_params": 97965407,
+  "active_params_if_sparse": 92802287,
+  "approx_forward_flops_dense_compute": 195930814,
+  "approx_forward_flops_if_sparse": 185604574,
+  "cpu_latency_ms_per_batch_dense_compute": 29.4,
+  "batch": 64
+ },
+ {
+  "config": "exp_residual_mlp.yaml",
+  "model": "residual_mlp",
+  "total_params": 97993926,
+  "active_params_if_sparse": 97993926,
+  "approx_forward_flops_dense_compute": 195987852,
+  "approx_forward_flops_if_sparse": 195987852,
+  "cpu_latency_ms_per_batch_dense_compute": 23.1,
+  "batch": 64
+ },
+ {
+  "config": "exp_residual_mlp_active.yaml",
+  "model": "residual_mlp",
+  "total_params": 92803677,
+  "active_params_if_sparse": 92803677,
+  "approx_forward_flops_dense_compute": 185607354,
+  "approx_forward_flops_if_sparse": 185607354,
+  "cpu_latency_ms_per_batch_dense_compute": 21.2,
+  "batch": 64
+ },
+ {
+  "config": "exp_moeddi_random_family.yaml",
+  "model": "moeddi",
+  "total_params": 97965407,
+  "active_params_if_sparse": 92802287,
+  "approx_forward_flops_dense_compute": 195930814,
+  "approx_forward_flops_if_sparse": 185604574,
+  "cpu_latency_ms_per_batch_dense_compute": 30.0,
+  "batch": 64
+ },
+ {
+  "config": "exp_moeddi_uniform_router.yaml",
+  "model": "moeddi",
+  "total_params": 97965407,
+  "active_params_if_sparse": 92802287,
+  "approx_forward_flops_dense_compute": 195930814,
+  "approx_forward_flops_if_sparse": 185604574,
+  "cpu_latency_ms_per_batch_dense_compute": 30.3,
+  "batch": 64
+ },
+ {
+  "config": "exp_moeddi_dense_router.yaml",
+  "model": "moeddi",
+  "total_params": 97965407,
+  "active_params_if_sparse": 97965407,
+  "approx_forward_flops_dense_compute": 195930814,
+  "approx_forward_flops_if_sparse": 195930814,
+  "cpu_latency_ms_per_batch_dense_compute": 29.7,
+  "batch": 64
+ },
+ {
+  "config": "exp_moeddi_no_global.yaml",
+  "model": "moeddi",
+  "total_params": 7667365,
+  "active_params_if_sparse": 2504245,
+  "approx_forward_flops_dense_compute": 15334730,
+  "approx_forward_flops_if_sparse": 5008490,
+  "cpu_latency_ms_per_batch_dense_compute": 10.3,
+  "batch": 64
+ },
+ {
+  "config": "exp_moeddi_s.yaml",
+  "model": "moeddi",
+  "total_params": 33315663,
+  "active_params_if_sparse": 31097960,
+  "approx_forward_flops_dense_compute": 66631326,
+  "approx_forward_flops_if_sparse": 62195920,
+  "cpu_latency_ms_per_batch_dense_compute": 16.3,
+  "batch": 64
+ },
+ {
+  "config": "exp_residual_mlp_s.yaml",
+  "model": "residual_mlp",
+  "total_params": 33314815,
+  "active_params_if_sparse": 33314815,
+  "approx_forward_flops_dense_compute": 66629630,
+  "approx_forward_flops_if_sparse": 66629630,
+  "cpu_latency_ms_per_batch_dense_compute": 10.7,
+  "batch": 64
+ },
+ {
+  "config": "exp_moeddi_m.yaml",
+  "model": "moeddi",
+  "total_params": 51885547,
+  "active_params_if_sparse": 48287295,
+  "approx_forward_flops_dense_compute": 103771094,
+  "approx_forward_flops_if_sparse": 96574590,
+  "cpu_latency_ms_per_batch_dense_compute": 20.3,
+  "batch": 64
+ },
+ {
+  "config": "exp_residual_mlp_m.yaml",
+  "model": "residual_mlp",
+  "total_params": 51886484,
+  "active_params_if_sparse": 51886484,
+  "approx_forward_flops_dense_compute": 103772968,
+  "approx_forward_flops_if_sparse": 103772968,
+  "cpu_latency_ms_per_batch_dense_compute": 12.8,
+  "batch": 64
+ },
+ {
+  "config": "exp_looped_k1.yaml",
+  "model": "looped_moe",
+  "total_params": 1424777,
+  "active_params_if_sparse": 1424777,
+  "approx_forward_flops_dense_compute": 2849554,
+  "approx_forward_flops_if_sparse": 2849554,
+  "cpu_latency_ms_per_batch_dense_compute": 9.1,
+  "batch": 64
+ },
+ {
+  "config": "exp_looped_k2.yaml",
+  "model": "looped_moe",
+  "total_params": 1424905,
+  "active_params_if_sparse": 1424905,
+  "approx_forward_flops_dense_compute": 2849810,
+  "approx_forward_flops_if_sparse": 2849810,
+  "cpu_latency_ms_per_batch_dense_compute": 17.5,
+  "batch": 64
+ },
+ {
+  "config": "exp_looped_k4.yaml",
+  "model": "looped_moe",
+  "total_params": 1425161,
+  "active_params_if_sparse": 1425161,
+  "approx_forward_flops_dense_compute": 2850322,
+  "approx_forward_flops_if_sparse": 2850322,
+  "cpu_latency_ms_per_batch_dense_compute": 32.9,
+  "batch": 64
+ },
+ {
+  "config": "exp_looped_k8.yaml",
+  "model": "looped_moe",
+  "total_params": 1425673,
+  "active_params_if_sparse": 1425673,
+  "approx_forward_flops_dense_compute": 2851346,
+  "approx_forward_flops_if_sparse": 2851346,
+  "cpu_latency_ms_per_batch_dense_compute": 63.3,
+  "batch": 64
+ },
+ {
+  "config": "exp_looped_k4_untied.yaml",
+  "model": "looped_moe",
+  "total_params": 3011870,
+  "active_params_if_sparse": 3011870,
+  "approx_forward_flops_dense_compute": 6023740,
+  "approx_forward_flops_if_sparse": 6023740,
+  "cpu_latency_ms_per_batch_dense_compute": 29.4,
+  "batch": 64
+ },
+ {
+  "config": "exp_looped_k4_residual.yaml",
+  "model": "looped_moe",
+  "total_params": 88524099,
+  "active_params_if_sparse": 88524099,
+  "approx_forward_flops_dense_compute": 177048198,
+  "approx_forward_flops_if_sparse": 177048198,
+  "cpu_latency_ms_per_batch_dense_compute": 49.6,
+  "batch": 64
+ }
+]

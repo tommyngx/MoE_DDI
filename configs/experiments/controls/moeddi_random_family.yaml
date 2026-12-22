@@ -1,0 +1,8 @@
+# Control: same families sizes, random descriptor membership.
+# Derived from configs/moeddi.yaml (DDI2025). Run with: --data <path>/Dataset/DDI2025 --seed N
+extends: ../../models/moeddi.yaml
+run_name: moeddi_random_family
+model:
+  family_control: random
+training:
+  run_dir: results/runs/moeddi_random_family

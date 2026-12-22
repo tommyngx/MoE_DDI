@@ -1,0 +1,27 @@
+{
+ "tddi_universe_drugs": 10041,
+ "ddimdl_drugs": 572,
+ "ddimdl_pairs": 37264,
+ "ddimdl_drugs_in_tddi_universe_by_id": 523,
+ "ddimdl_id_example": [
+  "DB09224",
+  "DB00289",
+  "DB05541"
+ ],
+ "ddimdl_name_match": 513,
+ "ddinter2_rows": 222383,
+ "ddinter2_unique_pairs": 160235,
+ "ddinter2_drugs": 1939,
+ "ddinter2_levels": {
+  "Moderate": 130367,
+  "Unknown": 47182,
+  "Major": 33896,
+  "Minor": 10938
+ },
+ "ddinter2_drugs_name_in_tddi": 1166,
+ "twosides_rows": 42920391,
+ "twosides_unique_pairs": 211990,
+ "twosides_drugs": 1918,
+ "twosides_conditions": 12726,
+ "twosides_drugs_name_in_tddi": 1155
+}

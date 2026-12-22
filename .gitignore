@@ -1,42 +1,63 @@
-# Raw datasets (large, local-only)
+# ── Heavy data (data/raw, standard, ...): lives on the store ─────────────────────────────
 /Dataset/
 /dataset/
 /datasets/
-/data/raw/
-/data/external/
+/data/*
+!/data/README.md
+# Local reference code and paper material (Reference/paper/): stays on this machine
+/Reference/
 /reference
 
-# Local-only documentation requested by the project owner
-/README.md
-/submission/
-
-# Generated data and experiment artifacts
+# ── Run outputs, weights, caches ─────────────────────────────────────────────────────────
+/results/runs/
 /artifacts/
 /cache/
 /checkpoints/
 /outputs/
-/runs/
 /wandb/
 /mlruns/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.npz
+!/configs/splits/*.npz
+.cache/
 
-# Python
+# ── Python / tooling ─────────────────────────────────────────────────────────────────────
 /.venv/
 __pycache__/
 *.py[cod]
 *.egg-info/
+build/
+dist/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .coverage
 htmlcov/
+.ipynb_checkpoints/
 
-# Editors and OS
-.DS_Store
-.idea/
-.vscode/
-
-# Secrets and local overrides
+# ── Secrets and machine-specific overrides ───────────────────────────────────────────────
 .env
 .env.*
 !.env.example
 configs/local*.yaml
+scripts/local*.sh
+
+# ── Editors and OS ───────────────────────────────────────────────────────────────────────
+.DS_Store
+.idea/
+.vscode/
+
+# ── Local scratch and generated renders ──────────────────────────────────────────────────
+/tmp/
+/test_run/
+/output/
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.synctex.gz
+

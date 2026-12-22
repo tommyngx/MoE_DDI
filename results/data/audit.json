@@ -1,0 +1,111 @@
+{
+ "within": {
+  "DDI2025": {
+   "rows": 868069,
+   "unique_ordered_pairs": 868069,
+   "unique_unordered_pairs": 868069,
+   "exact_duplicate_rows": 0,
+   "ordered_pairs_with_conflicting_labels": 0,
+   "unordered_pairs_in_both_orders": 0,
+   "both_orders_with_different_labels": 0,
+   "unordered_pairs_in_several_splits": 0,
+   "self_pairs": 0,
+   "rows_missing_smiles": 0,
+   "validation_rows_whose_pair_is_in_train": 0,
+   "validation_fraction_in_train": 0.0,
+   "test_rows_whose_pair_is_in_train": 0,
+   "test_fraction_in_train": 0.0,
+   "classes": 178,
+   "drugs": 2957,
+   "drugs_without_structure_key": 0
+  },
+  "DeepDDI_86": {
+   "rows": 192284,
+   "unique_ordered_pairs": 191995,
+   "unique_unordered_pairs": 191878,
+   "exact_duplicate_rows": 0,
+   "ordered_pairs_with_conflicting_labels": 289,
+   "unordered_pairs_in_both_orders": 117,
+   "both_orders_with_different_labels": 117,
+   "unordered_pairs_in_several_splits": 214,
+   "self_pairs": 0,
+   "rows_missing_smiles": 0,
+   "validation_rows_whose_pair_is_in_train": 95,
+   "validation_fraction_in_train": 0.0024699703603556756,
+   "test_rows_whose_pair_is_in_train": 89,
+   "test_fraction_in_train": 0.002314694408322497,
+   "classes": 86,
+   "drugs": 1710,
+   "drugs_without_structure_key": 3
+  },
+  "FDA_DDI_92": {
+   "rows": 399021,
+   "unique_ordered_pairs": 10395,
+   "unique_unordered_pairs": 10120,
+   "exact_duplicate_rows": 382196,
+   "ordered_pairs_with_conflicting_labels": 3324,
+   "unordered_pairs_in_both_orders": 275,
+   "both_orders_with_different_labels": 216,
+   "unordered_pairs_in_several_splits": 7330,
+   "self_pairs": 1252,
+   "rows_missing_smiles": 0,
+   "validation_rows_whose_pair_is_in_train": 79070,
+   "validation_fraction_in_train": 0.9907900507487,
+   "test_rows_whose_pair_is_in_train": 79140,
+   "test_fraction_in_train": 0.9916796150568894,
+   "classes": 92,
+   "drugs": 1685,
+   "drugs_without_structure_key": 0
+  }
+ },
+ "across": {
+  "DDI2025 vs DeepDDI_86": {
+   "shared_drugs": 1371,
+   "drugs": {
+    "DDI2025": 2885,
+    "DeepDDI_86": 1647
+   },
+   "shared_unordered_pairs": 115721,
+   "pairs": {
+    "DDI2025": 828160,
+    "DeepDDI_86": 183555
+   },
+   "fraction_of_first_pairs_in_second": 0.13973266035548687,
+   "fraction_of_second_pairs_in_first": 0.6304431914140176,
+   "DDI2025_test_pairs_seen_in_DeepDDI_86_train": 15335,
+   "DeepDDI_86_test_pairs_seen_in_DDI2025_train": 15011
+  },
+  "DDI2025 vs FDA_DDI_92": {
+   "shared_drugs": 924,
+   "drugs": {
+    "DDI2025": 2885,
+    "FDA_DDI_92": 1230
+   },
+   "shared_unordered_pairs": 3303,
+   "pairs": {
+    "DDI2025": 828160,
+    "FDA_DDI_92": 8202
+   },
+   "fraction_of_first_pairs_in_second": 0.0039883597372488405,
+   "fraction_of_second_pairs_in_first": 0.40270665691294805,
+   "DDI2025_test_pairs_seen_in_FDA_DDI_92_train": 721,
+   "FDA_DDI_92_test_pairs_seen_in_DDI2025_train": 1567
+  },
+  "DeepDDI_86 vs FDA_DDI_92": {
+   "shared_drugs": 901,
+   "drugs": {
+    "DeepDDI_86": 1647,
+    "FDA_DDI_92": 1230
+   },
+   "shared_unordered_pairs": 3662,
+   "pairs": {
+    "DeepDDI_86": 183555,
+    "FDA_DDI_92": 8202
+   },
+   "fraction_of_first_pairs_in_second": 0.019950423578763858,
+   "fraction_of_second_pairs_in_first": 0.4464764691538649,
+   "DeepDDI_86_test_pairs_seen_in_FDA_DDI_92_train": 727,
+   "FDA_DDI_92_test_pairs_seen_in_DeepDDI_86_train": 1666
+  }
+ }
+}

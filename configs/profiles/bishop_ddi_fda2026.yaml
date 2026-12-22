@@ -1,0 +1,10 @@
+extends: ../models/bishop.yaml
+run_name: bishop_fda2026_seed2026
+data:
+  root: Dataset/DDI_FDA2026
+  expected_num_features: 434
+  num_classes: 92
+  batch_size: 64
+  stats_path: train_stats.npz
+training:
+  run_dir: results/runs/bishop_fda2026_seed2026

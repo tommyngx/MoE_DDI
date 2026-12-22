@@ -4,19 +4,29 @@ import argparse
 import json
 from pathlib import Path
 
+from clean_data import apply_clean_source
 from config import load_config, resolve_dataset_tag, resolve_project_path, shared_stats_path
 from engine import load_and_validate_schema, prepare_statistics, resolve_run_dir, train
+from storage import standard_dir
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Train MoEDDI or a configured baseline")
-    parser.add_argument("--config", default="configs/moeddi.yaml")
+    parser.add_argument("--config", default="configs/models/moeddi.yaml")
     parser.add_argument(
         "--data",
         "--input-dir",
         dest="data_dir",
         help="Folder containing the three split CSV files",
     )
+    parser.add_argument(
+        "--clean",
+        metavar="DATASET",
+        choices=["DDI2025", "DeepDDI_86", "FDA_DDI_92"],
+        help="Train on the clean leak-free tables (data/standard/clean) instead of CSV files",
+    )
+    parser.add_argument("--clean-dir", default=str(standard_dir()))
+    parser.add_argument("--clean-variant", help="e.g. unseen_drug_one_s2026")
     parser.add_argument("--train-file", help="Training CSV filename inside input-dir")
     parser.add_argument("--validation-file", help="Validation CSV filename inside input-dir")
     parser.add_argument("--test-file", help="Test CSV filename inside input-dir")
@@ -27,7 +37,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Custom reusable preprocessing cache (default: <data>/train_stats.npz)",
     )
     parser.add_argument(
-        "--model", choices=["moeddi", "tddi_mlp", "mlp", "linear", "bishop"]
+        "--model",
+        choices=[
+            "moeddi",
+            "looped_moe",
+            "residual_mlp",
+            "tddi_mlp",
+            "mlp",
+            "linear",
+            "bishop",
+        ],
     )
     parser.add_argument("--batch-size", type=int)
     parser.add_argument("--epochs", type=int)
@@ -56,10 +75,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-eval-rows", type=int)
     parser.add_argument("--max-steps-per-epoch", type=int)
     parser.add_argument("--force-stats", action="store_true")
+    parser.add_argument(
+        "--split-manifest",
+        help="Split manifest (.npz from `moeddi make-split`); statistics are then computed "
+        "from the manifest's train rows only and cached next to the manifest",
+    )
     return parser
 
 
 def apply_overrides(config: dict, args: argparse.Namespace) -> dict:
+    if args.clean:
+        config = apply_clean_source(config, args.clean, args.clean_dir, args.clean_variant)
     configured_stats_path = resolve_project_path(config, config["data"]["stats_path"])
     if args.data_dir:
         config["data"]["root"] = str(Path(args.data_dir).expanduser().resolve())
@@ -74,7 +100,7 @@ def apply_overrides(config: dict, args: argparse.Namespace) -> dict:
     if args.run_dir:
         config["training"]["run_dir"] = args.run_dir
     elif args.run_name:
-        config["training"]["run_dir"] = f"runs/{args.run_name}"
+        config["training"]["run_dir"] = f"results/runs/{args.run_name}"
 
     scalar_overrides = {
         ("data", "batch_size"): args.batch_size,
@@ -108,6 +134,12 @@ def apply_overrides(config: dict, args: argparse.Namespace) -> dict:
         config["data"]["stats_path"] = str(Path(args.stats_path).expanduser().resolve())
     elif args.data_dir:
         config["data"]["stats_path"] = str(shared_stats_path(config))
+    if args.split_manifest:
+        manifest = Path(args.split_manifest).expanduser().resolve()
+        config["data"]["split_manifest"] = str(manifest)
+        if not args.stats_path:
+            # Never reuse the dataset-level statistics of the original random split.
+            config["data"]["stats_path"] = str(manifest.with_suffix(".train_stats.npz"))
     if not args.stats_path:
         config["data"]["stats_fallback_paths"] = list(
             dict.fromkeys(

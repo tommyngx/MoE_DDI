@@ -1,0 +1,11 @@
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.yaml text eol=lf
+*.ipynb text eol=lf
+*.parquet binary
+*.npz binary
+*.pdf binary
+*.png binary
+# generated configs: collapse in diffs
+configs/experiments/scaling/*.yaml linguist-generated=true

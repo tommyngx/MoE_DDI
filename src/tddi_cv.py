@@ -238,7 +238,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Train the released T-DDI 3-fold probability-ensemble protocol"
     )
-    parser.add_argument("--config", default="configs/tddi.yaml")
+    parser.add_argument("--config", default="configs/models/tddi.yaml")
     parser.add_argument("--data", "--input-dir", dest="data_dir")
     parser.add_argument("--run-dir")
     parser.add_argument("--n-folds", type=int, default=3)

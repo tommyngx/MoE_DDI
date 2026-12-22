@@ -1,0 +1,19 @@
+# Looped-MoE as a residual on the T-DDI path (like configs/moeddi.yaml).
+# Derived from configs/moeddi.yaml (DDI2025). Run with: --data <path>/Dataset/DDI2025 --seed N
+extends: ../../models/looped_moe.yaml
+run_name: looped_k4_residual
+preprocessing:
+  normalization: none
+model:
+  use_tddi_backbone: true
+  zero_init_moe_residual: true
+loss:
+  moe_auxiliary_weight: 0.3
+  global_auxiliary_weight: 0.3
+training:
+  epochs: 200
+  learning_rate: 9.4526e-05
+  freeze_tddi_epochs: 5
+  tddi_backbone_lr_multiplier: 0.2
+  early_stopping_patience: 50
+  run_dir: results/runs/looped_k4_residual

@@ -1,0 +1,109 @@
+"""Dump per-sample test probabilities of a checkpoint.
+
+Needed for paired bootstrap confidence intervals, risk-coverage curves and
+post-hoc calibration, none of which can be computed from a confusion matrix.
+Reuses the loading and streaming code of ``engine.evaluate_checkpoint`` and
+never loads a full split into memory except the final (n, classes) float16
+probability array, which is ~62 MB for the 173,614-pair DDI2025 test set.
+"""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from clean_data import apply_clean_source
+from config import load_config, resolve_project_path, resolve_stats_path, shared_stats_path
+from engine import _forward, load_and_validate_schema, make_stream
+from models import build_model
+from preprocessing import TrainStatistics
+from storage import standard_dir
+from utils import select_device, set_seed
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Dump per-sample probabilities")
+    parser.add_argument("--config", required=True)
+    parser.add_argument("--checkpoint", required=True)
+    parser.add_argument("--data", dest="data_dir")
+    parser.add_argument("--clean", choices=["DDI2025", "DeepDDI_86", "FDA_DDI_92"])
+    parser.add_argument("--clean-dir", default=str(standard_dir()))
+    parser.add_argument("--clean-variant")
+    parser.add_argument("--out", required=True, help="Output .npz path")
+    parser.add_argument("--stats-path")
+    parser.add_argument("--split-manifest")
+    parser.add_argument("--role", default="test", choices=["train", "validation", "test"])
+    parser.add_argument("--batch-size", type=int, default=512)
+    parser.add_argument("--max-rows", type=int)
+    parser.add_argument("--device", default="auto", choices=["auto", "cpu", "mps", "cuda"])
+    args = parser.parse_args()
+
+    config = load_config(args.config)
+    config["data"]["batch_size"] = args.batch_size
+    if args.clean:
+        apply_clean_source(config, args.clean, args.clean_dir, args.clean_variant)
+    elif not args.data_dir:
+        parser.error("give --data (CSV folder) or --clean DATASET")
+    else:
+        config["data"]["root"] = str(Path(args.data_dir).expanduser().resolve())
+        config["data"]["stats_path"] = str(shared_stats_path(config))
+    if args.split_manifest:
+        manifest = Path(args.split_manifest).expanduser().resolve()
+        config["data"]["split_manifest"] = str(manifest)
+        config["data"]["stats_path"] = str(manifest.with_suffix(".train_stats.npz"))
+    if args.stats_path:
+        config["data"]["stats_path"] = str(Path(args.stats_path).expanduser().resolve())
+    config["training"]["device"] = args.device
+
+    set_seed(config["seed"])
+    schema = load_and_validate_schema(config)
+    statistics = TrainStatistics.load(resolve_stats_path(config), schema)
+    device = select_device(args.device)
+
+    checkpoint = Path(args.checkpoint)
+    if not checkpoint.is_absolute():
+        checkpoint = resolve_project_path(config, checkpoint)
+    payload = torch.load(checkpoint, map_location="cpu", weights_only=False)
+    if payload["schema_fingerprint"] != schema.fingerprint:
+        raise ValueError("Checkpoint schema does not match the dataset")
+    if not np.array_equal(payload["label_values"], statistics.label_values):
+        raise ValueError("Checkpoint label vocabulary does not match training statistics")
+    model = build_model(config, schema).to(device)
+    model.load_state_dict(payload["model_state"])
+    model.eval()
+    del payload
+
+    stream = make_stream(
+        config,
+        schema,
+        args.role,
+        max_rows=args.max_rows,
+        shuffle=False,
+        seed=config["seed"],
+        label_values=statistics.label_values,
+    )
+    probabilities: list[np.ndarray] = []
+    labels_out: list[np.ndarray] = []
+    normalization = config["preprocessing"].get("normalization", "standardize")
+    with torch.inference_mode():
+        for features, labels in stream:
+            inputs = torch.from_numpy(statistics.transform(features, normalization)).to(device)
+            logits = _forward(model, inputs).logits
+            probabilities.append(torch.softmax(logits, dim=-1).cpu().numpy().astype(np.float16))
+            labels_out.append(labels.astype(np.int16))
+    out = Path(args.out).expanduser().resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(
+        out,
+        probabilities=np.concatenate(probabilities, axis=0),
+        labels=np.concatenate(labels_out, axis=0),
+        label_values=statistics.label_values,
+    )
+    print(f"saved {out} ({sum(len(x) for x in labels_out)} rows)")
+
+
+if __name__ == "__main__":
+    main()

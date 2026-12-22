@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import os
 from pathlib import Path
 from typing import Any
 
@@ -56,7 +57,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "early_stopping_patience": 8,
         "selection_metric": "macro_f1",
         "device": "auto",
-        "run_dir": "runs/moeddi",
+        "run_dir": "results/runs/moeddi",
     },
     "evaluation": {
         "max_rows": None,
@@ -80,15 +81,37 @@ def _deep_merge(base: dict[str, Any], update: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _read_yaml_with_extends(path: Path, chain: tuple[Path, ...] = ()) -> dict[str, Any]:
+    """Read a YAML file; `extends: <path or list>` (relative to the file) is merged first."""
+    path = path.resolve()
+    if path in chain:
+        raise ValueError(f"Circular config 'extends': {' -> '.join(map(str, (*chain, path)))}")
+    with path.open("r", encoding="utf-8") as handle:
+        raw = yaml.safe_load(handle) or {}
+    if not isinstance(raw, dict):
+        raise ValueError(f"Configuration root must be a mapping: {path}")
+    parents = raw.pop("extends", None) or []
+    if isinstance(parents, str):
+        parents = [parents]
+    merged: dict[str, Any] = {}
+    for parent in parents:
+        merged = _deep_merge(merged, _read_yaml_with_extends(path.parent / parent, (*chain, path)))
+    return _deep_merge(merged, raw)
+
+
+def find_project_root(path: Path) -> Path:
+    """Nearest folder above `path` holding pyproject.toml (configs may sit in sub-folders)."""
+    for folder in path.resolve().parents:
+        if (folder / "pyproject.toml").is_file():
+            return folder
+    return path.resolve().parent.parent
+
+
 def load_config(path: str | Path) -> dict[str, Any]:
     path = Path(path).resolve()
-    with path.open("r", encoding="utf-8") as handle:
-        user_config = yaml.safe_load(handle) or {}
-    if not isinstance(user_config, dict):
-        raise ValueError(f"Configuration root must be a mapping: {path}")
-    config = _deep_merge(DEFAULT_CONFIG, user_config)
+    config = _deep_merge(DEFAULT_CONFIG, _read_yaml_with_extends(path))
     config["_config_path"] = str(path)
-    config["_project_root"] = str(path.parent.parent)
+    config["_project_root"] = str(find_project_root(path))
     validate_config(config)
     return config
 
@@ -111,10 +134,20 @@ def resolve_dataset_tag(config: dict[str, Any]) -> str:
     return name if name else "dataset"
 
 
+# Heavy folders may live outside the checkout (RDS mount, scratch disk, ...):
+#   MOEDDI_DATA_DIR replaces the project's data/, MOEDDI_RUNS_DIR replaces results/runs/.
+STORAGE_ENV = {("data",): "MOEDDI_DATA_DIR", ("results", "runs"): "MOEDDI_RUNS_DIR"}
+
+
 def resolve_project_path(config: dict[str, Any], value: str | Path) -> Path:
     path = Path(value)
     if path.is_absolute():
         return path
+    for prefix, variable in STORAGE_ENV.items():
+        if path.parts[: len(prefix)] == prefix:
+            override = os.environ.get(variable)
+            if override:
+                return Path(override).expanduser().joinpath(*path.parts[len(prefix):])
     return Path(config["_project_root"]) / path
 
 
@@ -159,9 +192,15 @@ def validate_config(config: dict[str, Any]) -> None:
         "mlp",
         "tddi_mlp",
         "moeddi",
+        "looped_moe",
+        "residual_mlp",
         "bishop",
     }:
         raise ValueError(f"Unsupported model.name: {config['model']['name']}")
+    if config["model"]["name"] == "looped_moe":
+        model = config["model"]
+        if model.get("model_dim", 128) % model.get("num_heads", 4):
+            raise ValueError("looped_moe model_dim must be divisible by num_heads")
     if config["model"]["name"] == "bishop":
         model = config["model"]
         if model.get("model_dim", 128) % model.get("num_heads", 4):
