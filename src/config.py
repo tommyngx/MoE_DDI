@@ -159,9 +159,15 @@ def validate_config(config: dict[str, Any]) -> None:
         "mlp",
         "tddi_mlp",
         "moeddi",
+        "looped_moe",
+        "residual_mlp",
         "bishop",
     }:
         raise ValueError(f"Unsupported model.name: {config['model']['name']}")
+    if config["model"]["name"] == "looped_moe":
+        model = config["model"]
+        if model.get("model_dim", 128) % model.get("num_heads", 4):
+            raise ValueError("looped_moe model_dim must be divisible by num_heads")
     if config["model"]["name"] == "bishop":
         model = config["model"]
         if model.get("model_dim", 128) % model.get("num_heads", 4):

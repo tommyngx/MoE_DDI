@@ -102,6 +102,8 @@ def _format_model_title(model_name: str | None) -> str:
     name_lower = model_name.lower()
     mapping = {
         "moeddi": "MoEDDI",
+        "looped_moe": "Looped-MoE",
+        "residual_mlp": "Residual MLP",
         "tabtransformer": "TabTransformer",
         "bishop": "BISHOP",
         "tddi_mlp": "TDDI",

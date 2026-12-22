@@ -5,6 +5,7 @@
 /data/raw/
 /data/external/
 /reference
+/Reference/
 
 # Local-only documentation requested by the project owner
 /README.md
@@ -40,3 +41,25 @@ htmlcov/
 .env.*
 !.env.example
 configs/local*.yaml
+
+# External DDI datasets downloaded for the extension study
+/external_data/
+/hf_download/
+
+# data/: only the README is tracked (everything else is raw, derived or packed data)
+/data/*
+!/data/README.md
+
+# Local scratch, renders and generated outputs
+/tmp/
+/test_run/
+/output/
+
+# Paper/poster build leftovers
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.synctex.gz
+/poster/archive/

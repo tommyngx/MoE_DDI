@@ -83,19 +83,31 @@ def infer_schema(
     target_column: str = "class",
     expected_num_features: int | None = 3780,
 ) -> DatasetSchema:
-    columns = read_header(path)
+    return schema_from_columns(
+        read_header(path), target_column=target_column, expected_num_features=expected_num_features,
+        source=str(path),
+    )
+
+
+def schema_from_columns(
+    columns: list[str],
+    target_column: str = "class",
+    expected_num_features: int | None = 3780,
+    source: str = "columns",
+) -> DatasetSchema:
+    """Build the schema from an ordered column list (a CSV header or a feature-name file)."""
     if len(columns) != len(set(columns)):
         duplicates = sorted({name for name in columns if columns.count(name) > 1})
         raise ValueError(f"Duplicate CSV columns are not supported: {duplicates[:10]}")
     if target_column not in columns:
-        raise ValueError(f"Target column {target_column!r} not found in {path}")
+        raise ValueError(f"Target column {target_column!r} not found in {source}")
 
     metadata = tuple(name for name in DEFAULT_METADATA_COLUMNS if name in columns)
     excluded = set(metadata) | {target_column}
     features = tuple(name for name in columns if name not in excluded)
     if expected_num_features is not None and len(features) != expected_num_features:
         raise ValueError(
-            f"Expected {expected_num_features} feature columns, found {len(features)} in {path}"
+            f"Expected {expected_num_features} feature columns, found {len(features)} in {source}"
         )
 
     feature_families = tuple(infer_families(name) for name in features)

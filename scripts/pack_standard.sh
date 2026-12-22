@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Pack everything training needs (clean tables, per-drug descriptors, variants, feature
+# names) into one small archive for Colab/RDS/HF, plus a SHA256 file. The 19 GB CSVs are
+# NOT needed any more. Output: data/standard_pack/{moeddi_standard,moeddi_code}.tar.gz + moeddi_pack.sha256
+set -euo pipefail
+cd "$(dirname "$0")/.."
+bash scripts/prepare_data.sh check > /dev/null   # refuse to pack tables that fail the leak check
+mkdir -p data/standard_pack
+cd data/standard
+tar -czf ../standard_pack/moeddi_standard.tar.gz \
+  feature_names.txt drug_descriptors.parquet drugs.parquet audit.json label_vocab_*.json \
+  clean/pairs_*.parquet clean/clean_report.json clean/variants
+cd ../..
+# code only: no Dataset/, data/, runs/, Reference/ (big or not needed on the GPU machine)
+tar -czf data/standard_pack/moeddi_code.tar.gz --exclude='__pycache__' \
+  src configs scripts notebooks tests pyproject.toml docs
+cd data/standard_pack
+shasum -a 256 moeddi_standard.tar.gz moeddi_code.tar.gz > moeddi_pack.sha256
+ls -lh moeddi_*.tar.gz && cat moeddi_pack.sha256

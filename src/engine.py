@@ -11,6 +11,13 @@ import numpy as np
 import torch
 from torch import nn
 
+from clean_data import (
+    CleanBatchStream,
+    clean_schema,
+    discover_clean_labels,
+    is_clean,
+    source_from_config,
+)
 from config import resolve_dataset_tag, resolve_project_path, resolve_stats_path, split_paths
 from data import CsvBatchStream, discover_label_values, load_split_manifest
 from losses import build_loss
@@ -32,6 +39,8 @@ from utils import select_device, set_seed, write_json, write_yaml
 
 
 def load_and_validate_schema(config: dict) -> DatasetSchema:
+    if is_clean(config):
+        return clean_schema(config)
     train = split_paths(config, "train")
     schema = infer_schema(
         train[0],
@@ -64,7 +73,17 @@ def make_stream(
     shuffle: bool,
     seed: int,
     label_values: np.ndarray | None = None,
-) -> CsvBatchStream:
+) -> CsvBatchStream | CleanBatchStream:
+    if is_clean(config):
+        return CleanBatchStream(
+            source_from_config(config),
+            role,
+            batch_size=config["data"]["batch_size"],
+            max_rows=max_rows,
+            shuffle=shuffle,
+            seed=seed,
+            label_values=label_values,
+        )
     manifest_value = config["data"].get("split_manifest")
     if manifest_value:
         paths = _all_paths(config)
@@ -130,12 +149,15 @@ def prepare_statistics(config: dict, schema: DatasetSchema, *, force: bool = Fal
             print(f"[prepare] train_stats.npz invalid; recalculating ({error}).", flush=True)
 
     print("[prepare] Discovering the training label vocabulary...", flush=True)
-    label_values = discover_label_values(
-        split_paths(config, "train"),
-        schema.target_column,
-        expected_num_classes=config["data"]["num_classes"],
-        block_size_mb=config["data"]["block_size_mb"],
-    )
+    if is_clean(config):
+        label_values = discover_clean_labels(source_from_config(config))
+    else:
+        label_values = discover_label_values(
+            split_paths(config, "train"),
+            schema.target_column,
+            expected_num_classes=config["data"]["num_classes"],
+            block_size_mb=config["data"]["block_size_mb"],
+        )
     stream = make_stream(
         config,
         schema,

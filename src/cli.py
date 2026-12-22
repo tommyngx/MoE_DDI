@@ -68,6 +68,7 @@ def main() -> None:
         choices=["random", "unseen_drug", "scaffold"],
     )
     split_parser.add_argument("--output", required=True)
+    split_parser.add_argument("--data", help="Folder holding the three CSVs (overrides data.root)")
     split_parser.add_argument("--ratios", nargs=3, type=float, default=(0.6, 0.2, 0.2))
     split_parser.add_argument("--seed", type=int)
 
@@ -85,6 +86,8 @@ def main() -> None:
     elif args.command == "evaluate":
         _print(evaluate_checkpoint(config, args.checkpoint))
     elif args.command == "make-split":
+        if args.data:
+            config["data"]["root"] = str(Path(args.data).expanduser().resolve())
         schema = load_and_validate_schema(config)
         paths = []
         for role in ("train", "validation", "test"):

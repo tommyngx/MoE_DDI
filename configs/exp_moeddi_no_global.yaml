@@ -1,0 +1,76 @@
+# Control: family MoE without the T-DDI global path.
+# Derived from configs/moeddi.yaml (DDI2025). Run with: --data <path>/Dataset/DDI2025 --seed N
+seed: 2026
+run_name: moeddi_no_global
+data:
+  root: Dataset
+  train_files:
+  - train_extracted.csv
+  validation_files:
+  - validation_extracted.csv
+  test_files:
+  - test_extracted.csv
+  target_column: class
+  expected_num_features: 3780
+  num_classes: 178
+  block_size_mb: 64
+  batch_size: 256
+  stats_path: train_stats.npz
+  split_manifest: null
+preprocessing:
+  max_rows: null
+  min_std: 1.0e-06
+  normalization: none
+model:
+  name: moeddi
+  expert_hidden_dim: 768
+  expert_dim: 384
+  expert_dropout: 0.1
+  router_hidden_dim: 256
+  router_top_k: 2
+  include_generalist: false
+  use_shared_trunk: false
+  shared_trunk_hidden_dim: 512
+  use_tddi_backbone: false
+  tddi_hidden_multipliers:
+  - 2
+  - 2
+  zero_init_moe_residual: false
+  router_log_statistics: true
+  classifier_hidden_dim: 768
+  classifier_dropout: 0.1
+loss:
+  name: focal
+  gamma: 1.0
+  class_weighting: none
+  effective_beta: 0.9999
+  label_smoothing: 0.0
+  moe_auxiliary_weight: 0.3
+  global_auxiliary_weight: 0.3
+  moe_balance_weight: 0.01
+  router_z_weight: 0.001
+training:
+  epochs: 200
+  max_rows: null
+  max_steps_per_epoch: null
+  learning_rate: 9.4526e-05
+  weight_decay: 0.00015446
+  pretrained_checkpoint: null
+  tddi_pretrained_checkpoint: null
+  freeze_tddi_epochs: 0
+  tddi_backbone_lr_multiplier: 1.0
+  gradient_clip_norm: 1.0
+  gradient_accumulation_steps: 1
+  mixed_precision: true
+  cosine_t_max: 50
+  early_stopping_patience: 50
+  selection_metric: macro_f1
+  device: auto
+  run_dir: runs/moeddi_no_global
+evaluation:
+  max_rows: null
+  top_k:
+  - 1
+  - 3
+  - 5
+  calibration_bins: 15

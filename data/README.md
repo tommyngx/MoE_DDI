@@ -1,0 +1,51 @@
+# data/
+
+All datasets in one place. `raw/` is untouched copies (APFS clones of the
+originals, no extra disk used); `standard/` is where the unified, standardised
+data will be written later. Nothing here is committed (`/data/raw/` is ignored).
+
+| raw/ folder | Source | Task / labels |
+|---|---|---|
+| DDI2025 | main corpus (T-DDI), 3 CSVs + train_stats.npz | 178 interaction types, 3,780 descriptors |
+| DeepDDI | DeepDDI repo + data | 86 interaction types |
+| FDA_DDI_92 | DDI_FDA2026 | 92 interaction types |
+| DDIMDL | github.com/YifanDengWHU/DDIMDL | 65 event types, DrugBank 5.1.3 |
+| DDInter2 | ddinter2.scbdd.com | 3 severity levels (auxiliary only) |
+| TWOSIDES | tatonettilab-resources.s3.amazonaws.com | multi-label side effects (FAERS) |
+
+Licences have not been checked. Run the overlap check before using any set as
+external validation. Originals stay in `../MoE_DDI_RDS_bundle` and `external_data/`.
+
+## Clean tables (use these for training)
+
+`bash scripts/prepare_data.sh` builds `data/standard/clean/pairs_<dataset>.parquet`
+(also `clean_report.json`). Rules: self pairs and name-alias duplicates removed, one
+row per (pair, label), split decided per pair, and a pair keeps the same split in every
+dataset (priority DDI2025 > DeepDDI-86 > FDA-DDI-92), so no leak inside or across sets.
+`bash scripts/prepare_data.sh check` re-verifies in seconds; load with
+`make_standard_splits.load_clean(std, name, split)`.
+
+Result: DDI2025 868,069 -> 836,949 rows; DeepDDI-86 192,284 -> 185,171;
+FDA-DDI-92 399,021 -> 12,774 (7,825 pairs, 90 classes). Original published splits differ,
+so numbers on these tables are not comparable with earlier reported results.
+
+## Features (3,780 T-DDI descriptors for all three datasets)
+
+`src/compute_features.py` rebuilds the T-DDI pair features from SMILES: 60 MOE-type RDKit
+descriptors per drug -> 3,780 pair columns (drug a, drug b, sums, 60x60 ordered products,
+3-decimal rounding). Only the 60 numbers per drug are stored
+(`data/standard/drug_descriptors.parquet`, 6,352 drugs); expand per batch with
+`features_for_pairs(pairs, drug_table, recipe)`. No 19 GB CSV is needed.
+Verified against the released DDI2025 CSVs: 3,000 random rows each from train, validation
+and test (and the first 1,000 rows) match in all 3,780 columns (tolerance 2e-3).
+Note: RDKit 2017.09 bucketed VSA_EState with the EState bin edges; the module does the same
+on purpose so values match the released files. DeepDDI-86 has one drug (DB11630) with an
+unparsable SMILES; its 10 pairs get NaN features and `keep=False`.
+
+## Training from the clean tables
+
+`python src/train.py --config configs/moeddi.yaml --clean DDI2025 [--clean-variant unseen_drug_one_s2026]`
+(also `dump_predictions.py`). Unseen-drug variants: `src/make_variant_splits.py`.
+Everything training needs fits in one 29 MB archive: `bash scripts/pack_standard.sh`
+(checks for leaks first, writes `data/standard_pack/moeddi_standard.tar.gz` + `.sha256`).
+Experiment matrix: `docs/EXPERIMENT_PLAN.md`; Colab runner: `notebooks/run_experiments.ipynb`.
