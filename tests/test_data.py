@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from data import encode_labels, normalize_labels
+from moeddi.data.stream import encode_labels, normalize_labels
 
 
 def test_normalize_labels_accepts_integral_float_strings():

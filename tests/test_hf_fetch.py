@@ -1,7 +1,7 @@
 import json
 import zipfile
 
-import hf_fetch
+from moeddi.build import hf_fetch
 
 MAPPING = {
     "Dataset/DDI2025/": "DDI2025",

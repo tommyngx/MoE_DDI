@@ -4,7 +4,7 @@ Each generated file only holds what differs from its parent (`extends:`). For ea
 a MoEDDI config, a T-DDI backbone and a dense `residual_mlp` with the same TOTAL parameters;
 for the base tier also a dense model with the same ACTIVE parameters (top-2 of 7 experts).
 Parameter counts are measured, not assumed, and written into each file header.
-Re-run after changing configs/models/*.yaml.
+Re-run after changing src/moeddi/configs/models/*.yaml.
 """
 
 from __future__ import annotations
@@ -17,16 +17,17 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, "src")
-from clean_data import apply_clean_source, clean_schema  # noqa: E402
-from config import load_config  # noqa: E402
-from measure_efficiency import active_parameters  # noqa: E402
-from models import build_model, count_parameters  # noqa: E402
-from storage import standard_dir  # noqa: E402
+from moeddi.analysis.measure_efficiency import active_parameters  # noqa: E402
+from moeddi.core.config import load_config  # noqa: E402
+from moeddi.core.storage import standard_dir  # noqa: E402
+from moeddi.data.clean_data import apply_clean_source, clean_schema  # noqa: E402
+from moeddi.models.networks import build_model, count_parameters  # noqa: E402
 
-MODELS = Path("configs/models")
+CONFIGS = Path("src/moeddi/configs")
+MODELS = CONFIGS / "models"
 OUT = {
-    "scaling": Path("configs/experiments/scaling"),
-    "controls": Path("configs/experiments/controls"),
+    "scaling": CONFIGS / "experiments" / "scaling",
+    "controls": CONFIGS / "experiments" / "controls",
 }
 TIERS = {
     "s": {"tddi_hidden_multipliers": [1, 1], "expert_hidden_dim": 384, "expert_dim": 192,

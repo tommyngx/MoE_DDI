@@ -1,6 +1,6 @@
 import numpy as np
 
-from tddi_cv import stratified_fold_ids
+from moeddi.training.tddi_cv import stratified_fold_ids
 
 
 def test_stratified_fold_ids_are_deterministic_and_balanced():

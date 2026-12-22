@@ -9,6 +9,6 @@ Everything an experiment produces, in one folder.
 | `gpu_timing.json`, `summary_<tag>.md`, `ci_<tag>.json` | timing probe, mean ± sd tables, bootstrap CIs (small, final evidence) | yes |
 | `runs/<run_name>/` | checkpoints (`*.pt`), per-sample predictions, logs, plots | no (store) |
 
-Make the small files with `src/gpu_preflight.py`, `src/summarize_runs.py`, `src/bootstrap_ci.py`
-and `src/measure_efficiency.py` once a run is final. Heavy outputs live in `results/runs/`
+Make the small files with `moeddi.training.gpu_preflight`, `moeddi.analysis.summarize_runs`, `moeddi.analysis.bootstrap_ci`
+and `moeddi.analysis.measure_efficiency` once a run is final. Heavy outputs live in `results/runs/`
 (or `$MOEDDI_RUNS_DIR`) and on the store, never in git.

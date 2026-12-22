@@ -10,7 +10,7 @@ timed on a GPU and no real run exists yet**; step 3 produces the timings that de
 | Code | `moeddi_code.tar.gz` (94 KB): unpack into `MyDrive/MoE_DDI` |
 | Data | `moeddi_standard.tar.gz` (29 MB); both archives and `moeddi_pack.sha256` are made by `bash scripts/pack_standard.sh` into `data/standard_pack/`; put them in `MyDrive/MoE_DDI_pack` |
 | **Weights** | **none are downloaded.** T-DDI is trained here first (stage 0). Released T-DDI checkpoints were trained on the original split, which contains rows that are test pairs in the clean split; warm-starting from them would leak. |
-| Python deps | `torch pyarrow pandas pyyaml tqdm matplotlib` (RDKit not needed; descriptors are in the pack) |
+| Python deps | `pip install -r requirements.txt` (inside the code pack; RDKit is not needed, descriptors are in the pack) |
 
 On the DGX (data on RDS) skip steps 1 and 2 below: run `moeddi/step2_get_on_dgx.py` from
 [toolkitdata](https://github.com/tommyngx/toolkitdata). It copies the pack from RDS, verifies it, unpacks it
@@ -34,18 +34,17 @@ be epoch 0 (= T-DDI). Consequences to report honestly:
 
 1. **Environment** (once per session)
    ```bash
-   pip -q install pyarrow pyyaml tqdm matplotlib
+   pip -q install -r requirements.txt && export PYTHONPATH=$PWD/src   # from the project folder
    mkdir -p /content/std && sha256sum -c moeddi_pack.sha256 && tar -xzf moeddi_standard.tar.gz -C /content/std
    ```
 2. **Leak check** (seconds; also part of step 3)
    ```bash
-   cd src && python make_standard_splits.py --std /content/std --check-only | tail -5
+   python -m moeddi.build.make_standard_splits --std /content/std --check-only | tail -5
    ```
 3. **Preflight and timing** (about 5 minutes; decides the epoch budget)
    ```bash
-   cd src && python gpu_preflight.py --clean DDI2025 --std /content/std --device cuda \
-     --configs ../configs/models/tddi.yaml ../configs/models/moeddi.yaml ../configs/models/residual_mlp.yaml \
-     --out ../results/gpu_timing.json
+   python -m moeddi.training.gpu_preflight --clean DDI2025 --std /content/std --device cuda \
+     --configs tddi moeddi residual_mlp --out results/gpu_timing.json
    ```
    Read: `epoch_minutes_estimate`, `peak_gpu_gb` (must be well under the card's memory),
    `data_bound` (if true, feature building is the bottleneck: stop and fix that before launching).
@@ -66,8 +65,8 @@ be epoch 0 (= T-DDI). Consequences to report honestly:
    set `PRUNE=0` to keep all (~0.4 GB each).
 6. **Summarise**
    ```bash
-   python src/summarize_runs.py --tag DDI2025_e<N> --out results/summary_DDI2025_e<N>.md
-   python src/bootstrap_ci.py --a results/runs/tddi_DDI2025_e<N>_s2026/test_predictions.npz \
+   python -m moeddi.analysis.summarize_runs --tag DDI2025_e<N> --out results/summary_DDI2025_e<N>.md
+   python -m moeddi.analysis.bootstrap_ci --a results/runs/tddi_DDI2025_e<N>_s2026/test_predictions.npz \
         --b results/runs/moeddi_DDI2025_e<N>_s2026/test_predictions.npz --out results/ci_s2026.json
    ```
 7. **Next settings** (same two commands, `VARIANT=` set): `unseen_drug_one_s2026`, then

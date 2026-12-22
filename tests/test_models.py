@@ -2,7 +2,7 @@ import copy
 
 import torch
 
-from models import (
+from moeddi.models.networks import (
     LoopedMoEDDI,
     MLPClassifier,
     MoEDDI,

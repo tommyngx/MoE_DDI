@@ -1,6 +1,6 @@
 import numpy as np
 
-from bootstrap_ci import confusion_counts, paired_bootstrap, per_class_f1
+from moeddi.analysis.bootstrap_ci import confusion_counts, paired_bootstrap, per_class_f1
 
 
 def test_macro_f1_matches_hand_computation():

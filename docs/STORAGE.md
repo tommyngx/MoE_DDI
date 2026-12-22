@@ -6,7 +6,7 @@ Three top-level places matter:
 
 | Folder | Holds | In git? |
 |---|---|---|
-| `src/ configs/ scripts/ tests/ notebooks/ docs/` | code, configs (incl. `configs/splits/` manifests), docs | yes |
+| `src/ scripts/ tests/ notebooks/ docs/` | code (configs are inside it, `src/moeddi/configs/`, incl. `splits/` manifests), docs | yes |
 | `results/` | small evidence: audits, efficiency, summaries (`results/*.md|json`, `data/`, `efficiency/`) | yes |
 | `results/runs/` | checkpoints, per-sample predictions, logs | no, store |
 | `data/` | `raw/`, `standard/`, `standard_pack/` (only `data/README.md` is tracked) | no, store |
@@ -19,7 +19,7 @@ export MOEDDI_DATA_DIR=/Volumes/<share>/MoE_DDI/data         # replaces ./data
 export MOEDDI_RUNS_DIR=/Volumes/<share>/MoE_DDI/runs         # replaces ./results/runs
 ```
 
-Every script and module honours both (`src/storage.py`, `src/config.py`,
+Every script and module honours both (`moeddi/core/storage.py`, `moeddi/core/config.py`,
 `scripts/run_matrix.sh`, `scripts/prepare_data.sh`). Unset = folders inside the checkout.
 Training itself needs only the 29 MB pack (`bash scripts/pack_standard.sh`), not the raw CSVs.
 
@@ -29,7 +29,7 @@ Whatever Hugging Face already holds is fetched onto the store, not uploaded from
 
 | Item | Source of truth | How it reaches the store |
 |---|---|---|
-| `raw/DDI2025`, `raw/DeepDDI`, `raw/FDA_DDI_92` | `Dataset.zip` in the HF repo | `python src/hf_fetch.py --dest <store>/data --go` (SHA-256 of the zip and CRC32 of every file are checked) |
+| `raw/DDI2025`, `raw/DeepDDI`, `raw/FDA_DDI_92` | `Dataset.zip` in the HF repo | `python -m moeddi.build.hf_fetch --dest <store>/data --go` (SHA-256 of the zip and CRC32 of every file are checked) |
 | Paper checkpoints and logs (original splits) | HF repo | not copied; not used for new runs |
 | `raw/DDIMDL`, `raw/DDInter2`, `raw/TWOSIDES`, `standard/`, `standard_pack/` | this laptop | `scripts/sync_store.sh push data --go` (about 1 GB) |
 | New run outputs and weights | the machine that trained them | `sync_store.sh push runs|weights --go` |

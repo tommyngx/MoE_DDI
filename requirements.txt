@@ -1,0 +1,16 @@
+# Runtime dependencies. Same list as [project].dependencies in pyproject.toml
+# (tests/test_requirements.py keeps the two in step).
+#
+#   pip install -r requirements.txt
+#   pip install -e . --no-deps        # makes `import moeddi` work from any folder
+#   (or skip the editable install and run from the repo root with PYTHONPATH=src)
+#
+# CPU-only torch (CI, laptops without a GPU):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+numpy>=2.0
+pandas>=2.2
+pyarrow>=17.0
+PyYAML>=6.0
+matplotlib>=3.10
+torch>=2.6
+tqdm>=4.66

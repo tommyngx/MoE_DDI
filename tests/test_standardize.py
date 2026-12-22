@@ -1,6 +1,11 @@
 import pandas as pd
 
-from standardize import add_structure_keys, cross_dataset_audit, unordered_key, within_dataset_audit
+from moeddi.build.standardize import (
+    add_structure_keys,
+    cross_dataset_audit,
+    unordered_key,
+    within_dataset_audit,
+)
 
 
 def _pairs(rows):

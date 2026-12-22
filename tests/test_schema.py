@@ -1,6 +1,6 @@
 import csv
 
-from schema import infer_schema
+from moeddi.core.schema import infer_schema
 
 
 def test_schema_uses_names_and_supports_interleaved_metadata(tmp_path):

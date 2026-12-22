@@ -11,7 +11,7 @@
 # kinds:  data      $MOEDDI_DATA_DIR (default ./data): raw, standard, standard_pack (everything
 #                   except data/README.md). The raw sets that Hugging Face already holds
 #                   (raw/DDI2025, raw/DeepDDI, raw/FDA_DDI_92, raw/DATASET_README.md) are NOT
-#                   pushed: fetch them onto the store with `python src/hf_fetch.py` instead
+#                   pushed: fetch them onto the store with `python -m moeddi.build.hf_fetch` instead
 #                   (see results/data/hf_sources.json). INCLUDE_HF_COPIES=1 pushes them anyway.
 #         runs      $MOEDDI_RUNS_DIR (default ./results/runs): logs, predictions, configs (no *.pt)
 #         weights   *.pt checkpoints under the runs dir

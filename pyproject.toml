@@ -29,12 +29,12 @@ plots = ["scikit-learn>=1.5"]  # optional: t-SNE figure of the embeddings (skipp
 scaffold = ["rdkit>=2024.9"]
 
 [project.scripts]
-moeddi = "cli:main"
-moeddi-tddi-cv = "tddi_cv:main"
+moeddi = "moeddi.cli:main"
+moeddi-train = "moeddi.training.train:main"
+moeddi-tddi-cv = "moeddi.training.tddi_cv:main"
 
 [tool.hatch.build.targets.wheel]
-only-include = ["src"]
-sources = ["src"]
+packages = ["src/moeddi"]  # configs/*.yaml ship inside the package
 
 [tool.pytest.ini_options]
 addopts = "-q"

@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from compute_features import (
+from moeddi.build.compute_features import (
     BASE_INDEX,
     BASE_NAMES,
     compile_recipe,

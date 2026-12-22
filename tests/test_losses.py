@@ -1,7 +1,7 @@
 import numpy as np
 import torch
 
-from losses import FocalLoss, class_weights
+from moeddi.models.losses import FocalLoss, class_weights
 
 
 def test_focal_loss_is_finite_and_backpropagates():

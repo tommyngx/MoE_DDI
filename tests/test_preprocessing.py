@@ -1,7 +1,7 @@
 import numpy as np
 
-from preprocessing import TrainStatistics, compute_train_statistics
-from schema import DatasetSchema
+from moeddi.core.schema import DatasetSchema
+from moeddi.data.preprocessing import TrainStatistics, compute_train_statistics
 
 
 def _schema() -> DatasetSchema:
