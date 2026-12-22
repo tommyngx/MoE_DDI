@@ -1,9 +1,17 @@
 # data/
 
 All data in one place; nothing here is committed except this README.
-`raw/` is untouched copies of the datasets (APFS clones, no extra disk used), `external/`
-holds the downloaded auxiliary sets with their checksums, `hf_download/` the Hugging Face
-archive, `standard/` the clean tables built from them, `standard_pack/` their 29 MB archive.
+`raw/` is the untouched source data, `standard/` the clean tables built from it,
+`standard_pack/` their 29 MB archive for Colab.
+
+Where each part comes from (details: `results/data/hf_sources.json`):
+- `raw/DDI2025`, `raw/DeepDDI`, `raw/FDA_DDI_92` (+ `DATASET_README.md`) are the contents of
+  `Dataset.zip` on Hugging Face (`TommyNgx/MoE_DDI`). They are fetched, not uploaded:
+  `python src/hf_fetch.py --dest <store>/data --go` downloads the zip onto the store, checks its
+  SHA-256 and unpacks with a per-file CRC check.
+- `raw/DDIMDL`, `raw/DDInter2`, `raw/TWOSIDES` (checksums in `raw/EXTERNAL_SHA256.txt`) and
+  `standard/`, `standard_pack/` are not on Hugging Face; these are the parts pushed to the store
+  with `scripts/sync_store.sh`.
 
 | raw/ folder | Source | Task / labels |
 |---|---|---|
@@ -14,9 +22,8 @@ archive, `standard/` the clean tables built from them, `standard_pack/` their 29
 | DDInter2 | ddinter2.scbdd.com | 3 severity levels (auxiliary only) |
 | TWOSIDES | tatonettilab-resources.s3.amazonaws.com | multi-label side effects (FAERS) |
 
-Licences have not been checked. Run the overlap check before using any set as
-external validation. `external/` holds the same three auxiliary sets as `raw/DDIMDL`, `raw/DDInter2` and
-`raw/TWOSIDES` (checked identical) with their checksums, so only one copy is needed on the store.
+Licences have not been checked. Run the overlap check before using any set as external
+validation (drug overlap summary: `results/data/drug_overlap_summary.json`).
 
 ## Clean tables (use these for training)
 
@@ -54,5 +61,5 @@ unparsable SMILES; its 10 pairs get NaN features and `keep=False`.
 `python src/train.py --config configs/models/moeddi.yaml --clean DDI2025 [--clean-variant unseen_drug_one_s2026]`
 (also `dump_predictions.py`; variants come from `src/make_variant_splits.py`). Everything training
 needs fits in one 29 MB archive: `bash scripts/pack_standard.sh` (checks for leaks first, writes
-`data/standard_pack/moeddi_standard.tar.gz` and a `.sha256`). Experiment matrix:
+`data/standard_pack/moeddi_standard.tar.gz` and `moeddi_pack.sha256`). Experiment matrix:
 `docs/EXPERIMENT_PLAN.md`; Colab runner: `notebooks/run_experiments.ipynb`.

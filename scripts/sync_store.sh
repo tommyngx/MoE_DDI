@@ -8,8 +8,11 @@
 #   STORE=...  bash scripts/sync_store.sh pull   <kind> [--go]     # copy store -> local
 #   STORE=...  bash scripts/sync_store.sh prune-plan <kind>        # LIST local files that are
 #                                                                  # verified on the store
-# kinds:  data      $MOEDDI_DATA_DIR (default ./data): raw, external, hf_download, standard,
-#                   standard_pack (everything except data/README.md)
+# kinds:  data      $MOEDDI_DATA_DIR (default ./data): raw, standard, standard_pack (everything
+#                   except data/README.md). The raw sets that Hugging Face already holds
+#                   (raw/DDI2025, raw/DeepDDI, raw/FDA_DDI_92, raw/DATASET_README.md) are NOT
+#                   pushed: fetch them onto the store with `python src/hf_fetch.py` instead
+#                   (see results/data/hf_sources.json). INCLUDE_HF_COPIES=1 pushes them anyway.
 #         runs      $MOEDDI_RUNS_DIR (default ./results/runs): logs, predictions, configs (no *.pt)
 #         weights   *.pt checkpoints under the runs dir
 # results/*.md|json (summaries, audits) are small and stay in git, not on the store.
@@ -36,7 +39,14 @@ manifest_name() { [[ "$1" == weights ]] && echo SHA256SUMS.weights.txt || echo S
 file_list() {  # relative paths, one per line
   local dir; dir="$(local_dir "$1")"
   case "$1" in
-    data)     (cd "$dir" && find . -type f ! -name 'SHA256SUMS*' ! -name README.md ! -name .DS_Store) ;;
+    data)
+      if [[ "${INCLUDE_HF_COPIES:-0}" == 1 ]]; then
+        (cd "$dir" && find . -type f ! -name 'SHA256SUMS*' ! -name README.md ! -name .DS_Store)
+      else
+        (cd "$dir" && find . -type f ! -name 'SHA256SUMS*' ! -name README.md ! -name .DS_Store \
+          ! -path './raw/DDI2025/*' ! -path './raw/DeepDDI/*' ! -path './raw/FDA_DDI_92/*' \
+          ! -path './raw/DATASET_README.md')
+      fi ;;
     runs)     (cd "$dir" && find . -type f ! -name '*.pt' ! -name 'SHA256SUMS*' ! -name .DS_Store) ;;
     weights)  (cd "$dir" && find . -type f -name '*.pt') ;;
   esac | sed 's|^\./||' | sort

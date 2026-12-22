@@ -1,4 +1,4 @@
-# ── Heavy data (data/raw, external, hf_download, standard, ...): lives on the store ──────
+# ── Heavy data (data/raw, standard, ...): lives on the store ─────────────────────────────
 /Dataset/
 /dataset/
 /datasets/
