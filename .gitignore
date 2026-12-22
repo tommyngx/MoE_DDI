@@ -62,10 +62,7 @@ scripts/local*.sh
 
 # ── Local-only documents requested by the project owner ──────────────────────────────────
 /README.md
-/submission/
 
-# ── Held back until the numbers in them are refreshed (stale FDA-DDI-92 figures) ─────────
-# Remove a line to start tracking that folder.
-/poster/
-/showcase/
-/AI4DD_NeurIPS_2026_workshop/
+# ── Paper material (poster, showcase, workshop paper, submission): held back until the ───
+# ── numbers in it are refreshed (stale FDA-DDI-92 figures). Remove the line to track it. ─
+/paper/

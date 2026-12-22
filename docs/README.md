@@ -9,13 +9,14 @@
 | `notebooks/` | `run_experiments.ipynb` (Colab runner); `misc/` holds an unrelated demo |
 | `results/` | tracked: data audits, efficiency, summary tables. `results/runs/` (logs, predictions, weights) is not tracked |
 | `data/` | only `README.md` is tracked; `raw/`, `external/`, `hf_download/`, `standard/`, `standard_pack/` live on the store |
+| `paper/` | poster, showcase page, workshop paper and submission files; **not tracked yet** (stale numbers) |
 | `docs/` | `STORAGE.md` (where things live), `EXPERIMENT_PLAN.md`, `GPU_RUNBOOK.md`, `TDDI_AUDIT.md` |
 | `AGENT_INSTRUCTIONS.md` | rules for coding agents (data safety, fairness, architecture) |
 | `Makefile`, `.github/workflows/ci.yml` | `make check` = ruff + pytest, also run by CI |
 
 Never tracked (kept on the store, see `docs/STORAGE.md`): `Dataset/`, everything in `data/`
 except its README, `results/runs/` and all weights, `Reference/`.
-Held back for now: `poster/`, `showcase/`, the workshop paper folder (stale numbers).
+Held back for now: `paper/` (stale numbers).
 
 Quick start (clean, leak-free tables): `bash scripts/prepare_data.sh`, then
 `python src/train.py --config configs/models/moeddi.yaml --clean DDI2025`. Heavy folders can sit
