@@ -34,6 +34,11 @@ Whatever Hugging Face already holds is fetched onto the store, not uploaded from
 | `raw/DDIMDL`, `raw/DDInter2`, `raw/TWOSIDES`, `standard/`, `standard_pack/` | this laptop | `scripts/sync_store.sh push data --go` (about 1 GB) |
 | New run outputs and weights | the machine that trained them | `sync_store.sh push runs|weights --go` |
 
+On the DGX nothing is copied by hand: `toolkitdata/moeddi/step1_hf_to_rds.py` streams the zip from Hugging
+Face onto RDS (no Mac needed), and `step2_get_on_dgx.py` copies the 29 MB pack from RDS to scratch before a
+training session, checks its SHA-256, unpacks it, updates this code and runs the leak check
+(<https://github.com/tommyngx/toolkitdata>, folder `moeddi/`).
+
 `sync_store.sh push data` already skips the three HF-held raw sets (set `INCLUDE_HF_COPIES=1` to
 override). `hf_fetch.py` and `sync_store.sh` both print a plan and change nothing without `--go`.
 

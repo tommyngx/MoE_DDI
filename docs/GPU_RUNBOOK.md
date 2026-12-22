@@ -12,6 +12,11 @@ timed on a GPU and no real run exists yet**; step 3 produces the timings that de
 | **Weights** | **none are downloaded.** T-DDI is trained here first (stage 0). Released T-DDI checkpoints were trained on the original split, which contains rows that are test pairs in the clean split; warm-starting from them would leak. |
 | Python deps | `torch pyarrow pandas pyyaml tqdm matplotlib` (RDKit not needed; descriptors are in the pack) |
 
+On the DGX (data on RDS) skip steps 1 and 2 below: run `moeddi/step2_get_on_dgx.py` from
+[toolkitdata](https://github.com/tommyngx/toolkitdata). It copies the pack from RDS, verifies it, unpacks it
+to `/scratch/phenooa/data/MoE_DDI/data/standard`, updates the code and sets `MOEDDI_DATA_DIR` and
+`MOEDDI_RUNS_DIR`; then continue at step 3 with `--std $MOEDDI_DATA_DIR/standard`.
+
 ## Protocol (what "warm start" means)
 
 For each dataset / split / seed: stage 0 trains **T-DDI**; stage 1 trains every MoE and dense
