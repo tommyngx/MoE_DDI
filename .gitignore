@@ -21,7 +21,7 @@
 *.ckpt
 *.safetensors
 *.npz
-!/configs/splits/*.npz
+!/src/moeddi/configs/splits/*.npz
 .cache/
 
 # ── Python / tooling ─────────────────────────────────────────────────────────────────────
@@ -42,7 +42,7 @@ htmlcov/
 .env
 .env.*
 !.env.example
-configs/local*.yaml
+src/moeddi/configs/local*.yaml
 scripts/local*.sh
 
 # ── Editors and OS ───────────────────────────────────────────────────────────────────────

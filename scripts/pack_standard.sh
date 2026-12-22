@@ -15,7 +15,7 @@ tar -czf ../standard_pack/moeddi_standard.tar.gz \
 cd "$ROOT"
 # code only: no Dataset/, data/, results/runs/, Reference/ (big or not needed on the GPU machine)
 tar -czf "$DATA/standard_pack/moeddi_code.tar.gz" --exclude='__pycache__' \
-  src configs scripts notebooks tests pyproject.toml docs
+  src scripts notebooks tests pyproject.toml requirements.txt requirements-dev.txt docs
 cd "$DATA/standard_pack"
 shasum -a 256 moeddi_standard.tar.gz moeddi_code.tar.gz > moeddi_pack.sha256
 ls -lh moeddi_*.tar.gz && cat moeddi_pack.sha256

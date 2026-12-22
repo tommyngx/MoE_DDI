@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from make_standard_splits import add_group, build_clean, check_clean, dedupe_pair_label
+from moeddi.build.make_standard_splits import add_group, build_clean, check_clean, dedupe_pair_label
 
 
 def _raw(rows, name):

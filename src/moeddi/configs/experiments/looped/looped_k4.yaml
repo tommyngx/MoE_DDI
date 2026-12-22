@@ -1,0 +1,3 @@
+# UNEVALUATED hypothesis: standalone Looped-MoE, 4 loops (the default of models/looped_moe.yaml).
+extends: ../../models/looped_moe.yaml
+run_name: looped_k4

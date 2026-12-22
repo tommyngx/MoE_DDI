@@ -3,10 +3,16 @@ from pathlib import Path
 import pytest
 import yaml
 
-from config import find_project_root, load_config, resolve_project_path
+from moeddi.core.config import (
+    find_project_root,
+    load_config,
+    resolve_config_path,
+    resolve_project_path,
+)
+from moeddi.core.storage import CONFIG_DIR
 
 ROOT = Path(__file__).resolve().parent.parent
-ALL_CONFIGS = sorted((ROOT / "configs").rglob("*.yaml"))
+ALL_CONFIGS = sorted(CONFIG_DIR.rglob("*.yaml"))
 
 
 def test_every_shipped_config_loads_and_validates():
@@ -49,3 +55,37 @@ def test_storage_env_moves_runs_and_data(tmp_path, monkeypatch):
     assert resolve_project_path(config, "results/README.md") == ROOT / "results" / "README.md"
     assert resolve_project_path(config, "data/standard") == tmp_path / "d" / "standard"
     assert resolve_project_path(config, "configs/x.yaml") == ROOT / "configs" / "x.yaml"
+
+
+def test_config_dir_is_inside_the_package_and_names_are_unique():
+    assert CONFIG_DIR == ROOT / "src" / "moeddi" / "configs"
+    stems = [p.stem for p in ALL_CONFIGS]
+    assert len(stems) == len(set(stems)), "short config names must be unique"
+
+
+def test_short_names_resolve_like_paths():
+    full = CONFIG_DIR / "models" / "moeddi.yaml"
+    assert resolve_config_path("moeddi") == full
+    assert resolve_config_path("moeddi.yaml") == full
+    assert resolve_config_path("models/moeddi") == full
+    assert resolve_config_path(full) == full
+    assert load_config("tddi")["_config_path"].endswith("models/tddi.yaml")
+    with pytest.raises(FileNotFoundError, match="No config"):
+        resolve_config_path("no_such_config")
+
+
+def test_every_config_run_matrix_uses_exists():
+    import os
+    import re
+    import subprocess
+
+    env = {**os.environ, "DRY_RUN": "1", "CLEAN": "FDA_DDI_92", "SEEDS": "2026"}
+    env["STD"] = "/nonexistent"
+    out = subprocess.run(
+        ["bash", str(ROOT / "scripts" / "run_matrix.sh"), "all"],
+        env=env, cwd=ROOT, capture_output=True, text=True, check=True,
+    ).stdout
+    names = sorted(set(re.findall(r"--config (\S+)", out)))
+    assert len(names) >= 20
+    for name in names:
+        resolve_config_path(name)  # raises when a group lists a config that is not shipped

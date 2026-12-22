@@ -4,9 +4,9 @@ import numpy as np
 import pytest
 import torch
 
-from config import resolve_stats_path
-from engine import _load_pretrained_weights
-from train import apply_overrides, build_parser
+from moeddi.core.config import resolve_stats_path
+from moeddi.training.engine import _load_pretrained_weights
+from moeddi.training.train import apply_overrides, build_parser
 
 
 def _config(tmp_path, checkpoint):

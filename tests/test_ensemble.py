@@ -1,8 +1,8 @@
 import numpy as np
 import torch
 
-from engine import evaluate_models
-from preprocessing import TrainStatistics
+from moeddi.data.preprocessing import TrainStatistics
+from moeddi.training.engine import evaluate_models
 
 
 class ConstantModel(torch.nn.Module):

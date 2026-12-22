@@ -49,7 +49,7 @@ T-DDI-style numerical MLP on the same 3,780 descriptors and splits.
   seeds, epoch budget, selection metric, and evaluation code.
 - Report accuracy, macro/micro/weighted F1, per-class F1/support, top-k
   accuracy, and calibration on the complete held-out test set.
-- Treat `configs/models/tddi.yaml` as a configurable reproduction profile, not proof
+- Treat the `tddi` config (`src/moeddi/configs/models/tddi.yaml`) as a configurable reproduction profile, not proof
   of exact paper reproduction until parameter counts and all hyperparameters
   have been checked against the authors' released code.
 - Never compare a full-test score with a filtered high-confidence score.
@@ -62,8 +62,13 @@ T-DDI-style numerical MLP on the same 3,780 descriptors and splits.
   overlap in every run's schema artifact.
 - The router must expose probabilities for specialization analysis.
 - Include load-balancing loss in MoE training and log it separately.
-- Keep Python modules flat directly under `src/`; do not create a package or
-  model subdirectory. The principal model class is `MoEDDI` in `src/models.py`.
+- Code is the package `src/moeddi/` with sub-packages `core` (config, schema, storage), `data`,
+  `build` (clean-table pipeline), `models`, `training`, `analysis`; configs ship inside it
+  (`src/moeddi/configs/`). Put a new module in the sub-package that owns its job and import it with
+  the full path (`from moeddi.models.networks import MoEDDI`). The principal model class is `MoEDDI`
+  in `src/moeddi/models/networks.py`. Run tools as `python -m moeddi.<sub-package>.<module>`
+  (needs `pip install -e . --no-deps` or `PYTHONPATH=src`); `--config` takes a short name such as
+  `moeddi` or `looped_k4`, so config file names must stay unique.
 - Every new architecture needs shape, forward/backward, serialization, and
   deterministic inference tests.
 
@@ -85,9 +90,9 @@ T-DDI-style numerical MLP on the same 3,780 descriptors and splits.
 ```bash
 python -m pytest
 python -m ruff check .
-moeddi inspect --config configs/profiles/smoke.yaml
-python src/train.py --config configs/profiles/smoke.yaml --data Dataset --force-stats
-python src/evaluate.py --config configs/profiles/smoke.yaml --data Dataset \
+moeddi inspect --config smoke
+python -m moeddi.training.train --config smoke --data Dataset --force-stats
+python -m moeddi.training.evaluate --config smoke --data Dataset \
   --run-dir results/runs/smoke --checkpoint results/runs/smoke/best.pt
 ```
 

@@ -7,7 +7,7 @@ All data in one place; nothing here is committed except this README.
 Where each part comes from (details: `results/data/hf_sources.json`):
 - `raw/DDI2025`, `raw/DeepDDI`, `raw/FDA_DDI_92` (+ `DATASET_README.md`) are the contents of
   `Dataset.zip` on Hugging Face (`TommyNgx/MoE_DDI`). They are fetched, not uploaded:
-  `python src/hf_fetch.py --dest <store>/data --go` downloads the zip onto the store, checks its
+  `python -m moeddi.build.hf_fetch --dest <store>/data --go` downloads the zip onto the store, checks its
   SHA-256 and unpacks with a per-file CRC check.
 - `raw/DDIMDL`, `raw/DDInter2`, `raw/TWOSIDES` (checksums in `raw/EXTERNAL_SHA256.txt`) and
   `standard/`, `standard_pack/` are not on Hugging Face; these are the parts pushed to the store
@@ -45,7 +45,7 @@ reported results. Full audit: `results/data/audit.json` and `clean_report.json`.
 
 ## Features (3,780 T-DDI descriptors for all three datasets)
 
-`src/compute_features.py` rebuilds the T-DDI pair features from SMILES: 60 MOE-type RDKit
+`moeddi.build.compute_features` rebuilds the T-DDI pair features from SMILES: 60 MOE-type RDKit
 descriptors per drug -> 3,780 pair columns (drug a, drug b, sums, 60x60 ordered products,
 3-decimal rounding). Only the 60 numbers per drug are stored
 (`data/standard/drug_descriptors.parquet`, 6,352 drugs); expand per batch with
@@ -58,8 +58,8 @@ unparsable SMILES; its 10 pairs get NaN features and `keep=False`.
 
 ## Training from the clean tables
 
-`python src/train.py --config configs/models/moeddi.yaml --clean DDI2025 [--clean-variant unseen_drug_one_s2026]`
-(also `dump_predictions.py`; variants come from `src/make_variant_splits.py`). Everything training
+`python -m moeddi.training.train --config moeddi --clean DDI2025 [--clean-variant unseen_drug_one_s2026]`
+(also `dump_predictions.py`; variants come from `moeddi.build.make_variant_splits`). Everything training
 needs fits in one 29 MB archive: `bash scripts/pack_standard.sh` (checks for leaks first, writes
 `data/standard_pack/moeddi_standard.tar.gz` and `moeddi_pack.sha256`). Experiment matrix:
 `docs/EXPERIMENT_PLAN.md`; Colab runner: `notebooks/run_experiments.ipynb`.

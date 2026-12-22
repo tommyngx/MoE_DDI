@@ -1,8 +1,8 @@
 import numpy as np
 
-from preprocessing import TrainStatistics
-from reporting import write_run_summary
-from schema import DatasetSchema
+from moeddi.analysis.reporting import write_run_summary
+from moeddi.core.schema import DatasetSchema
+from moeddi.data.preprocessing import TrainStatistics
 
 
 def test_summary_contains_hyperparameters_and_results(tmp_path):

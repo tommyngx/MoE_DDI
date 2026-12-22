@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from plotting import plot_training_history
+from moeddi.analysis.plotting import plot_training_history
 
 
 def generate_demo_data(num_epochs=50):

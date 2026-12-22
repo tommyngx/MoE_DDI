@@ -1,9 +1,9 @@
 import numpy as np
 import pandas as pd
 
-from clean_data import CleanBatchStream, CleanSource
-from compute_features import BASE_NAMES, compile_recipe
-from make_variant_splits import unseen_drug_split
+from moeddi.build.compute_features import BASE_NAMES, compile_recipe
+from moeddi.build.make_variant_splits import unseen_drug_split
+from moeddi.data.clean_data import CleanBatchStream, CleanSource
 
 NAMES = ["LabuteASA", "MTPSAex", "LabuteASA+LabuteASA", "LabuteASA*MTPSA"]
 
@@ -66,7 +66,7 @@ def test_unseen_drug_variants_never_share_a_drug_with_train():
 
 
 def test_summarize_runs_table(tmp_path):
-    from summarize_runs import collect, table
+    from moeddi.analysis.summarize_runs import collect, table
 
     rng = np.random.default_rng(0)
     for model, seed in (("moeddi", 1), ("moeddi", 2), ("tddi", 1)):

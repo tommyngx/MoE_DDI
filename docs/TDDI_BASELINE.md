@@ -28,7 +28,7 @@ three fold members, LIME explains them, and PyBioMed computes descriptors.
 
 ## How this repository uses it
 
-- `configs/models/tddi.yaml` matches the active single-model settings above (seed 42, no input
+- `src/moeddi/configs/models/tddi.yaml` matches the active single-model settings above (seed 42, no input
   normalisation, because the model applies its own LayerNorm).
 - On the clean tables, hybrids and dense controls start from a T-DDI trained on the same seed
   and split (`--tddi-pretrain`, see `GPU_RUNBOOK.md`); released checkpoints are not used because
@@ -38,14 +38,14 @@ three fold members, LIME explains them, and PyBioMed computes descriptors.
 
 ## Reproducing the paper's three-fold protocol (original CSVs, not the clean tables)
 
-`src/train.py` stays a single-model runner; `src/tddi_cv.py` builds the three stratified folds over
+`moeddi.training.train` stays a single-model runner; `moeddi.training.tddi_cv` builds the three stratified folds over
 train+validation, streams rows without duplicating CSV files, trains all members, averages
 probabilities and writes the ensemble as `best.pt`:
 
 ```bash
-python src/tddi_cv.py --config configs/models/tddi.yaml --data Dataset \
+python -m moeddi.training.tddi_cv --config tddi --data Dataset \
   --run-dir results/runs/tddi_paper_seed42
-python src/evaluate.py --config configs/models/moeddi.yaml \
+python -m moeddi.training.evaluate --config moeddi \
   --checkpoint results/runs/moeddi_seed42/best.pt results/runs/moeddi_seed43/best.pt \
   --run-dir results/runs/moeddi_ensemble
 ```

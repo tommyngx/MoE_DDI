@@ -1,6 +1,6 @@
 import torch
 
-from metrics import ClassificationMetrics
+from moeddi.analysis.metrics import ClassificationMetrics
 
 
 def test_metrics_perfect_predictions():

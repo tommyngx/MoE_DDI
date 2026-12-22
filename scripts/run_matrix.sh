@@ -20,6 +20,8 @@
 #          PRUNE=1 (default) delete best_*.pt after predictions are dumped, except T-DDI
 #                (needed for warm starts) and seeds in KEEP_CKPT_SEEDS (default "2026")
 set -euo pipefail
+# code is importable without installing: `moeddi` lives in src/
+export PYTHONPATH="$(cd "$(dirname "$0")/.." && pwd)/src${PYTHONPATH:+:$PYTHONPATH}"
 SEEDS="${SEEDS:-2026 2027 2028}"
 GROUP="${1:-package1}"
 # Heavy folders can live outside the checkout (RDS mount, scratch disk):
@@ -61,7 +63,8 @@ tddi_for() {
   esac
 }
 
-M=configs/models; C=configs/experiments/controls; S=configs/experiments/scaling; L=configs/experiments/looped
+# config groups under src/moeddi/configs/ (a name like models/moeddi.yaml is enough for --config)
+M=models; C=experiments/controls; S=experiments/scaling; L=experiments/looped
 baselines=($M/tddi.yaml $M/moeddi.yaml)
 dense=($M/residual_mlp.yaml $C/residual_mlp_active.yaml)
 routers=($C/moeddi_random_family.yaml $C/moeddi_uniform_router.yaml
@@ -95,9 +98,9 @@ for config in "${CONFIGS[@]}"; do
       fi
       WARM_ARGS=(--tddi-pretrain "${ckpt}")
     fi
-    run "${PYTHON:-python}" src/train.py --config "${config}" "${SOURCE_ARGS[@]}" --seed "${seed}" \
+    run "${PYTHON:-python}" -m moeddi.training.train --config "${config}" "${SOURCE_ARGS[@]}" --seed "${seed}" \
       --run-name "${run_name}" ${EPOCH_ARGS[@]+"${EPOCH_ARGS[@]}"} ${WARM_ARGS[@]+"${WARM_ARGS[@]}"}
-    run "${PYTHON:-python}" src/dump_predictions.py --config "${config}" "${SOURCE_ARGS[@]}" \
+    run "${PYTHON:-python}" -m moeddi.training.dump_predictions --config "${config}" "${SOURCE_ARGS[@]}" \
       --checkpoint "${RUNS}/${run_name}/best_${CKPT_TAG}.pt" \
       --out "${RUNS}/${run_name}/test_predictions.npz"
     is_tddi=0; [[ "${name}" == tddi || "${name}" == tddi_* ]] && is_tddi=1

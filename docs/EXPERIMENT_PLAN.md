@@ -23,7 +23,7 @@ of the same seed; no external weights are used).
 | `scaling` (6 configs incl. 2 T-DDI backbones, 18 runs) | MoEDDI and a matched dense at two smaller tiers (33M, 52M) | Is there a size where MoE stops paying off? (largest tier = `package1`) |
 | `looped` (6 configs, 18 runs) | looped K = 1, 2, 4, 8, untied, residual | Does looping help? **Unevaluated hypothesis.** |
 
-Parameter counts (measured by `src/measure_efficiency.py`, saved in `results/efficiency/efficiency_ddi2025.json`):
+Parameter counts (measured by `moeddi.analysis.measure_efficiency`, saved in `results/efficiency/efficiency_ddi2025.json`):
 
 | Config | Total | Active if sparse |
 |---|---|---|
@@ -53,7 +53,7 @@ Parameter counts (measured by `src/measure_efficiency.py`, saved in `results/eff
 
 Run steps 3 to 7 of `docs/GPU_RUNBOOK.md` in that order: calibrate time, `package1` on DDI2025,
 then the unseen-drug variants, then DeepDDI-86 and FDA-DDI-92 (random only; flag its size).
-Report macro-F1 mean +/- sd over 3 seeds, with a paired bootstrap (`src/bootstrap_ci.py`) between
+Report macro-F1 mean +/- sd over 3 seeds, with a paired bootstrap (`moeddi.analysis.bootstrap_ci`) between
 models on seed-matched dumps. Then, only if `package1` shows a real MoE gain, `scaling` and
 `looped`. Finally per-class analysis (rare vs head classes) from `test_predictions.npz` and
 routing statistics (which family each class uses) for the interpretability section.

@@ -3,7 +3,7 @@ import copy
 import numpy as np
 import torch
 
-from bishop import BiSHop, LearnableEntmax
+from moeddi.models.bishop import BiSHop, LearnableEntmax
 
 
 def _small_bishop() -> BiSHop:

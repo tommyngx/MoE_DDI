@@ -1,6 +1,6 @@
 import numpy as np
 
-from plotting import (
+from moeddi.analysis.plotting import (
     plot_class_distribution,
     plot_evaluation_figures,
     plot_training_history,
