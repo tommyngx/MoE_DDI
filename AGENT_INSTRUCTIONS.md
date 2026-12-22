@@ -13,7 +13,7 @@ T-DDI-style numerical MLP on the same 3,780 descriptors and splits.
 - Keep `/Dataset/` in the root `.gitignore`. Before every commit, run
   `git check-ignore Dataset/train_extracted.csv` and inspect `git status`.
 - Do not create derived files inside `Dataset/`.
-- Write every experiment to `runs/<run_name>/`: `best.pt` and `last.pt` at the
+- Write every experiment to `results/runs/<run_name>/`: `best.pt` and `last.pt` at the
   run root, metadata under `info/`, and plots under `plots/`; all are ignored.
 - Never load a complete split into RAM. The three CSVs total about 19 GB.
 
@@ -76,7 +76,7 @@ python -m ruff check .
 moeddi inspect --config configs/profiles/smoke.yaml
 python src/train.py --config configs/profiles/smoke.yaml --data Dataset --force-stats
 python src/evaluate.py --config configs/profiles/smoke.yaml --data Dataset \
-  --run-dir runs/smoke --checkpoint runs/smoke/best.pt
+  --run-dir results/runs/smoke --checkpoint results/runs/smoke/best.pt
 ```
 
 For changes that affect full experiments, also run a bounded real-data trial and

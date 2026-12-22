@@ -11,4 +11,4 @@ model:
   router_hidden_dim: 192
 run_name: moeddi_m
 training:
-  run_dir: runs/moeddi_m
+  run_dir: results/runs/moeddi_m

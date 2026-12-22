@@ -7,4 +7,4 @@ data:
   batch_size: 64
   stats_path: train_stats.npz
 training:
-  run_dir: runs/bishop_fda2026_seed2026
+  run_dir: results/runs/bishop_fda2026_seed2026

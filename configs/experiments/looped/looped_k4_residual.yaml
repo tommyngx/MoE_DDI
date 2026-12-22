@@ -16,4 +16,4 @@ training:
   freeze_tddi_epochs: 5
   tddi_backbone_lr_multiplier: 0.2
   early_stopping_patience: 50
-  run_dir: runs/looped_k4_residual
+  run_dir: results/runs/looped_k4_residual

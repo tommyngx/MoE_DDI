@@ -23,8 +23,8 @@ set -euo pipefail
 SEEDS="${SEEDS:-2026 2027 2028}"
 GROUP="${1:-package1}"
 # Heavy folders can live outside the checkout (RDS mount, scratch disk):
-#   MOEDDI_DATA_DIR replaces data/, MOEDDI_RUNS_DIR replaces runs/  (see docs/STORAGE.md)
-RUNS="${MOEDDI_RUNS_DIR:-runs}"
+#   MOEDDI_DATA_DIR replaces data/, MOEDDI_RUNS_DIR replaces results/runs/  (see docs/STORAGE.md)
+RUNS="${MOEDDI_RUNS_DIR:-results/runs}"
 STD="${STD:-${MOEDDI_DATA_DIR:-data}/standard}"
 SOURCE_ARGS=()
 TAG=""

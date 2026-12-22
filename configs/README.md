@@ -11,6 +11,7 @@ single-file configs (checked key by key when this layout was introduced).
 | `experiments/scaling/` | Size tiers; **generated** by `scripts/make_scaling_configs.py` |
 | `experiments/looped/` | Looped-MoE variants (hypothesis, not evaluated) |
 | `profiles/` | Per-dataset CSV profiles (DeepDDI, DDI-FDA2026) and `smoke.yaml` |
+| `splits/` | Small split manifests (`.npz` + `.json`) written by `scripts/make_splits.sh` |
 
 Add an experiment: create `experiments/<group>/<name>.yaml`
 

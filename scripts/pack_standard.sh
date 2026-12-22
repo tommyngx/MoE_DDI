@@ -13,7 +13,7 @@ tar -czf ../standard_pack/moeddi_standard.tar.gz \
   feature_names.txt drug_descriptors.parquet drugs.parquet audit.json label_vocab_*.json \
   clean/pairs_*.parquet clean/clean_report.json clean/variants
 cd "$ROOT"
-# code only: no Dataset/, data/, runs/, Reference/ (big or not needed on the GPU machine)
+# code only: no Dataset/, data/, results/runs/, Reference/ (big or not needed on the GPU machine)
 tar -czf "$DATA/standard_pack/moeddi_code.tar.gz" --exclude='__pycache__' \
   src configs scripts notebooks tests pyproject.toml docs
 cd "$DATA/standard_pack"

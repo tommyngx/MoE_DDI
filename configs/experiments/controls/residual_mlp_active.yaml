@@ -5,4 +5,4 @@ model:
   hidden_dim: 1439
 run_name: residual_mlp_active
 training:
-  run_dir: runs/residual_mlp_active
+  run_dir: results/runs/residual_mlp_active

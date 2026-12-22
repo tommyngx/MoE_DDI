@@ -2,21 +2,20 @@
 
 The laptop keeps **code and reference documents only**. Data, weights and run outputs live on
 a store (the RDS project share now, Hugging Face later) and are fetched when needed.
+Three top-level places matter:
 
-| What | Where | In git? |
+| Folder | Holds | In git? |
 |---|---|---|
-| Code, configs, tests, scripts, docs | GitHub (`tommyngx/MoE_DDI`) | yes |
-| Small evidence (`results/`: audits, summaries, efficiency) | GitHub | yes |
-| Raw datasets, clean tables, per-drug descriptors, packed archives | store, `data/` kind | no |
-| Run logs, predictions, per-run configs | store, `runs/` kind | no |
-| Weights (`*.pt` checkpoints) | store, `weights` kind | no |
-| `external_data/`, `hf_download/` | store, `external` kind | no |
+| `src/ configs/ scripts/ tests/ notebooks/ docs/` | code, configs (incl. `configs/splits/` manifests), docs | yes |
+| `results/` | small evidence: audits, efficiency, summaries (`results/*.md|json`, `data/`, `efficiency/`) | yes |
+| `results/runs/` | checkpoints, per-sample predictions, logs | no, store |
+| `data/` | `raw/`, `external/`, `hf_download/`, `standard/`, `standard_pack/` (only `data/README.md` is tracked) | no, store |
 
 ## Pointing the code at another disk
 
 ```bash
-export MOEDDI_DATA_DIR=/Volumes/<share>/MoE_DDI/data   # replaces ./data
-export MOEDDI_RUNS_DIR=/Volumes/<share>/MoE_DDI/runs   # replaces ./runs
+export MOEDDI_DATA_DIR=/Volumes/<share>/MoE_DDI/data         # replaces ./data
+export MOEDDI_RUNS_DIR=/Volumes/<share>/MoE_DDI/runs         # replaces ./results/runs
 ```
 
 Every script and module honours both (`src/storage.py`, `src/config.py`,
@@ -36,15 +35,15 @@ bash scripts/sync_store.sh verify data            # re-hash the store copy
 bash scripts/sync_store.sh prune-plan data        # lists local files verified on the store
 ```
 
-Kinds: `data`, `runs`, `weights`, `external`. Local files are **never removed by the
-scripts**: `prune-plan` only prints what is safe to delete, and only after the store copy
-verifies. Review that list, then delete (to the Trash) yourself or ask for it to be done.
+Kinds: `data`, `runs` (logs and predictions), `weights` (`*.pt`). Local files are **never
+removed by the scripts**: `prune-plan` only prints what is safe to delete, and only after the
+store copy verifies. Review that list, then delete (to the Trash) yourself or ask for it.
 
 Order of operations for the laptop: push, verify, prune-plan, you approve, delete locally.
 The RDS upload is waiting for the go-ahead that the other upload has finished and quota allows.
 
 ## Hugging Face later
 
-The same `data/`, `runs/` and weights layout maps to HF repos (dataset repo for the pack,
+The same `data/` and `results/runs/` layout maps to HF repos (dataset repo for the pack,
 model repo for checkpoints). `huggingface-cli upload` can use the manifests above; nothing is
 uploaded to HF yet.

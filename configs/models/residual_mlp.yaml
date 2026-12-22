@@ -56,7 +56,7 @@ training:
   early_stopping_patience: 50
   selection_metric: macro_f1
   device: auto
-  run_dir: runs/residual_mlp
+  run_dir: results/runs/residual_mlp
 evaluation:
   max_rows: null
   top_k:

@@ -5,4 +5,4 @@ run_name: moeddi_random_family
 model:
   family_control: random
 training:
-  run_dir: runs/moeddi_random_family
+  run_dir: results/runs/moeddi_random_family

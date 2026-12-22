@@ -52,7 +52,7 @@ training:
   early_stopping_patience: 50
   selection_metric: accuracy
   device: auto
-  run_dir: runs/tddi_seed42
+  run_dir: results/runs/tddi_seed42
 
 evaluation:
   max_rows: null

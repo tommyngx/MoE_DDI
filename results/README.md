@@ -1,12 +1,14 @@
 # results/
 
-Small, reviewable evidence kept in git (JSON/Markdown only, no weights, no predictions):
+Everything an experiment produces, in one folder.
 
-| Folder | Content | Made by |
+| Path | Content | In git? |
 |---|---|---|
-| `data/` | `audit.json` (duplicates/leakage found in the raw sets), `clean_report.json` (what the clean tables keep) | `scripts/prepare_data.sh` |
-| `efficiency/` | parameters, active parameters, latency per config | `src/measure_efficiency.py` |
+| `data/` | `audit.json` (duplicates/leakage in the raw sets), `clean_report.json` (what the clean tables keep) | yes |
+| `efficiency/` | parameters, active parameters, latency per config | yes |
+| `gpu_timing.json`, `summary_<tag>.md`, `ci_<tag>.json` | timing probe, mean ± sd tables, bootstrap CIs (small, final evidence) | yes |
+| `runs/<run_name>/` | checkpoints (`*.pt`), per-sample predictions, logs, plots | no (store) |
 
-Put per-experiment summary tables here (for example `summary_DDI2025_e40.md` from
-`src/summarize_runs.py`) once a run is final. Bulky outputs (checkpoints, per-sample
-predictions, logs) live under `$MOEDDI_RUNS_DIR` and on the store, never in git.
+Make the small files with `src/gpu_preflight.py`, `src/summarize_runs.py`, `src/bootstrap_ci.py`
+and `src/measure_efficiency.py` once a run is final. Heavy outputs live in `results/runs/`
+(or `$MOEDDI_RUNS_DIR`) and on the store, never in git.

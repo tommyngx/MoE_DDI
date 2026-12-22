@@ -7,4 +7,4 @@ model:
   - 2
 run_name: tddi_m
 training:
-  run_dir: runs/tddi_m
+  run_dir: results/runs/tddi_m

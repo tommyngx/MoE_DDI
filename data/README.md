@@ -1,8 +1,9 @@
 # data/
 
-All datasets in one place. `raw/` is untouched copies (APFS clones of the
-originals, no extra disk used); `standard/` is where the unified, standardised
-data will be written later. Nothing here is committed (`/data/raw/` is ignored).
+All data in one place; nothing here is committed except this README.
+`raw/` is untouched copies of the datasets (APFS clones, no extra disk used), `external/`
+holds the downloaded auxiliary sets with their checksums, `hf_download/` the Hugging Face
+archive, `standard/` the clean tables built from them, `standard_pack/` their 29 MB archive.
 
 | raw/ folder | Source | Task / labels |
 |---|---|---|
@@ -14,7 +15,7 @@ data will be written later. Nothing here is committed (`/data/raw/` is ignored).
 | TWOSIDES | tatonettilab-resources.s3.amazonaws.com | multi-label side effects (FAERS) |
 
 Licences have not been checked. Run the overlap check before using any set as
-external validation. Originals stay in `../MoE_DDI_RDS_bundle` and `external_data/`.
+external validation. Originals stay in `../MoE_DDI_RDS_bundle` and `data/external/`.
 
 ## Clean tables (use these for training)
 

@@ -40,7 +40,7 @@ be epoch 0 (= T-DDI). Consequences to report honestly:
    ```bash
    cd src && python gpu_preflight.py --clean DDI2025 --std /content/std --device cuda \
      --configs ../configs/models/tddi.yaml ../configs/models/moeddi.yaml ../configs/models/residual_mlp.yaml \
-     --out ../runs/gpu_timing.json
+     --out ../results/gpu_timing.json
    ```
    Read: `epoch_minutes_estimate`, `peak_gpu_gb` (must be well under the card's memory),
    `data_bound` (if true, feature building is the bottleneck: tell me, don't launch).
@@ -61,14 +61,14 @@ be epoch 0 (= T-DDI). Consequences to report honestly:
    set `PRUNE=0` to keep all (~0.4 GB each).
 6. **Summarise**
    ```bash
-   cd src && python summarize_runs.py --runs ../runs --tag DDI2025_e<N> --out ../runs/summary.md
-   python bootstrap_ci.py --a ../runs/tddi_DDI2025_e<N>_s2026/test_predictions.npz \
-        --b ../runs/moeddi_DDI2025_e<N>_s2026/test_predictions.npz --out ../runs/ci_s2026.json
+   python src/summarize_runs.py --tag DDI2025_e<N> --out results/summary_DDI2025_e<N>.md
+   python src/bootstrap_ci.py --a results/runs/tddi_DDI2025_e<N>_s2026/test_predictions.npz \
+        --b results/runs/moeddi_DDI2025_e<N>_s2026/test_predictions.npz --out results/ci_s2026.json
    ```
 7. **Next settings** (same two commands, `VARIANT=` set): `unseen_drug_one_s2026`, then
    `unseen_drug_both_s2026`; then `CLEAN=DeepDDI_86`, then `CLEAN=FDA_DDI_92` (random only).
    `scaling` and `looped` only after step 6 looks real.
-8. **Save**: run the notebook from the Drive project folder so `runs/` lives on Drive and survives a
+8. **Save**: run the notebook from the Drive project folder so `results/` lives on Drive and survives a
    session reset (warm starts need the T-DDI checkpoints, which are never pruned).
 
 ## Stop conditions (ask before continuing)

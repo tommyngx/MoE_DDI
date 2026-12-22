@@ -59,7 +59,7 @@ training:
   early_stopping_patience: 20
   selection_metric: macro_f1
   device: auto
-  run_dir: runs/moeddi_deepddi_seed2026
+  run_dir: results/runs/moeddi_deepddi_seed2026
 
 evaluation:
   max_rows: null

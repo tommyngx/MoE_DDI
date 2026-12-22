@@ -32,7 +32,7 @@ of the same seed; no external weights are used).
 | `scaling` (6 configs incl. 2 T-DDI backbones, 18 runs) | MoEDDI and a matched dense at two smaller tiers (33M, 52M) | Is there a size where MoE stops paying off? (largest tier = `package1`) |
 | `looped` (6 configs, 18 runs) | looped K = 1, 2, 4, 8, untied, residual | Does looping help? **Unevaluated hypothesis.** |
 
-Parameter counts (measured by `src/measure_efficiency.py`, saved in `runs/efficiency_ddi2025.json`):
+Parameter counts (measured by `src/measure_efficiency.py`, saved in `results/efficiency/efficiency_ddi2025.json`):
 
 | Config | Total | Active if sparse |
 |---|---|---|

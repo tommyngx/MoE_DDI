@@ -12,4 +12,4 @@ training:
   mixed_precision: false
   cosine_t_max: 50
   selection_metric: accuracy
-  run_dir: runs/tddi_fda2026_seed42
+  run_dir: results/runs/tddi_fda2026_seed42

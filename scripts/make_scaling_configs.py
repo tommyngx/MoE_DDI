@@ -65,7 +65,7 @@ def dense_matching(delta: dict, target: int) -> tuple[dict, int]:
 def write(kind: str, name: str, parent: str, delta: dict, note: str) -> None:
     delta = copy.deepcopy(delta)
     delta["run_name"] = name
-    delta.setdefault("training", {})["run_dir"] = f"runs/{name}"
+    delta.setdefault("training", {})["run_dir"] = f"results/runs/{name}"
     target = OUT[kind] / f"{name}.yaml"
     target.parent.mkdir(parents=True, exist_ok=True)
     rel = Path("../../models") / parent

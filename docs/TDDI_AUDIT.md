@@ -69,7 +69,7 @@ the gap should not be attributed to missing descriptors before rerunning the cor
 - The main profile adopts T-DDI's focal gamma and optimizer/scheduler settings.
 - `configs/moeddi_light.yaml` keeps the earlier 6.8M shared-trunk model, while
   `configs/moeddi_legacy.yaml` preserves the original pre-audit profile.
-- Statistics caches now live under `runs/_cache/`, never inside the raw `Dataset/` directory.
+- Statistics caches now live under `results/runs/_cache/`, never inside the raw `Dataset/` directory.
 
 ## Recommended T-DDI-to-MoE training path
 
@@ -88,7 +88,7 @@ python src/train.py \
   --data Dataset \
   --run-name moeddi_hybrid_seed42 \
   --seed 42 \
-  --tddi-pretrain runs/tddi_single_seed42/best.pt \
+  --tddi-pretrain results/runs/tddi_single_seed42/best.pt \
   --freeze-tddi-epochs 5 \
   --tddi-backbone-lr-multiplier 0.2
 ```
@@ -107,7 +107,7 @@ CSV files, trains all members, averages probabilities, and writes the ensemble a
 python src/tddi_cv.py \
   --config configs/models/tddi.yaml \
   --data Dataset \
-  --run-dir runs/tddi_paper_seed42
+  --run-dir results/runs/tddi_paper_seed42
 ```
 
 The generic evaluator also supports a deep ensemble of separately trained checkpoints:
@@ -115,10 +115,10 @@ The generic evaluator also supports a deep ensemble of separately trained checkp
 ```bash
 python src/evaluate.py \
   --config configs/models/moeddi.yaml \
-  --checkpoint runs/moeddi_seed42/best.pt \
-               runs/moeddi_seed43/best.pt \
-               runs/moeddi_seed44/best.pt \
-  --run-dir runs/moeddi_ensemble
+  --checkpoint results/runs/moeddi_seed42/best.pt \
+               results/runs/moeddi_seed43/best.pt \
+               results/runs/moeddi_seed44/best.pt \
+  --run-dir results/runs/moeddi_ensemble
 ```
 
 This is useful for MoE uncertainty and often improves accuracy, but three independent seeds on the

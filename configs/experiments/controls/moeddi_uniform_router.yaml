@@ -5,4 +5,4 @@ run_name: moeddi_uniform_router
 model:
   router_mode: uniform
 training:
-  run_dir: runs/moeddi_uniform_router
+  run_dir: results/runs/moeddi_uniform_router

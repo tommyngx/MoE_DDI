@@ -5,4 +5,4 @@ run_name: looped_k1
 model:
   loops: 1
 training:
-  run_dir: runs/looped_k1
+  run_dir: results/runs/looped_k1

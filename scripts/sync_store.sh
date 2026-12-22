@@ -8,10 +8,11 @@
 #   STORE=...  bash scripts/sync_store.sh pull   <kind> [--go]     # copy store -> local
 #   STORE=...  bash scripts/sync_store.sh prune-plan <kind>        # LIST local files that are
 #                                                                  # verified on the store
-# kinds:  data      $MOEDDI_DATA_DIR (default ./data): raw, standard, standard_pack
-#         runs      $MOEDDI_RUNS_DIR (default ./runs): logs, predictions, configs (no *.pt)
+# kinds:  data      $MOEDDI_DATA_DIR (default ./data): raw, external, hf_download, standard,
+#                   standard_pack (everything except data/README.md)
+#         runs      $MOEDDI_RUNS_DIR (default ./results/runs): logs, predictions, configs (no *.pt)
 #         weights   *.pt checkpoints under the runs dir
-#         external  external_data/ and hf_download/
+# results/*.md|json (summaries, audits) are small and stay in git, not on the store.
 # Rules: nothing is transferred without --go (dry run by default); no --delete is ever used;
 # nothing is ever removed locally (prune-plan only prints a list for you to approve);
 # any STORE path containing "sculptor" (case-insensitive) is refused.
@@ -27,9 +28,8 @@ fi
 local_dir() {
   case "$1" in
     data) echo "${MOEDDI_DATA_DIR:-$ROOT/data}" ;;
-    runs|weights) echo "${MOEDDI_RUNS_DIR:-$ROOT/runs}" ;;
-    external) echo "$ROOT" ;;
-    *) echo "unknown kind '$1' (data|runs|weights|external)" >&2; exit 2 ;;
+    runs|weights) echo "${MOEDDI_RUNS_DIR:-$ROOT/results/runs}" ;;
+    *) echo "unknown kind '$1' (data|runs|weights)" >&2; exit 2 ;;
   esac
 }
 manifest_name() { [[ "$1" == weights ]] && echo SHA256SUMS.weights.txt || echo SHA256SUMS.txt; }
@@ -39,7 +39,6 @@ file_list() {  # relative paths, one per line
     data)     (cd "$dir" && find . -type f ! -name 'SHA256SUMS*' ! -name README.md ! -name .DS_Store) ;;
     runs)     (cd "$dir" && find . -type f ! -name '*.pt' ! -name 'SHA256SUMS*' ! -name .DS_Store) ;;
     weights)  (cd "$dir" && find . -type f -name '*.pt') ;;
-    external) (cd "$dir" && find external_data hf_download -type f ! -name .DS_Store 2>/dev/null) ;;
   esac | sed 's|^\./||' | sort
 }
 need_store() { [[ -n "${STORE}" ]] || { echo "set STORE to the destination folder"; exit 1; }; }
@@ -49,10 +48,9 @@ hash_list() {  # stdin: relative paths; cwd: base dir -> "hash  path" lines
 
 case "${CMD}" in
   status)
-    for k in data runs weights external; do
+    for k in data runs weights; do
       d="$(local_dir "$k")"; n="$(file_list "$k" | wc -l | tr -d ' ')"
-      if [[ "$k" == external ]]; then size="$(cd "$d" && du -shc external_data hf_download 2>/dev/null | tail -1 | cut -f1)"
-      else size="$(du -sh "$d" 2>/dev/null | cut -f1)"; fi
+      size="$(du -sh "$d" 2>/dev/null | cut -f1)"
       printf '%-9s %s  (%s files, %s)\n' "$k" "$d" "$n" "${size:-0}"
       if [[ -n "${STORE}" && -f "${STORE}/$k/$(manifest_name "$k")" ]]; then
         echo "          store manifest present"

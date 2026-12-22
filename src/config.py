@@ -57,7 +57,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "early_stopping_patience": 8,
         "selection_metric": "macro_f1",
         "device": "auto",
-        "run_dir": "runs/moeddi",
+        "run_dir": "results/runs/moeddi",
     },
     "evaluation": {
         "max_rows": None,
@@ -135,18 +135,19 @@ def resolve_dataset_tag(config: dict[str, Any]) -> str:
 
 
 # Heavy folders may live outside the checkout (RDS mount, scratch disk, ...):
-#   MOEDDI_DATA_DIR replaces the project's data/, MOEDDI_RUNS_DIR replaces runs/.
-STORAGE_ENV = {"data": "MOEDDI_DATA_DIR", "runs": "MOEDDI_RUNS_DIR"}
+#   MOEDDI_DATA_DIR replaces the project's data/, MOEDDI_RUNS_DIR replaces results/runs/.
+STORAGE_ENV = {("data",): "MOEDDI_DATA_DIR", ("results", "runs"): "MOEDDI_RUNS_DIR"}
 
 
 def resolve_project_path(config: dict[str, Any], value: str | Path) -> Path:
     path = Path(value)
     if path.is_absolute():
         return path
-    if path.parts and path.parts[0] in STORAGE_ENV:
-        override = os.environ.get(STORAGE_ENV[path.parts[0]])
-        if override:
-            return Path(override).expanduser().joinpath(*path.parts[1:])
+    for prefix, variable in STORAGE_ENV.items():
+        if path.parts[: len(prefix)] == prefix:
+            override = os.environ.get(variable)
+            if override:
+                return Path(override).expanduser().joinpath(*path.parts[len(prefix):])
     return Path(config["_project_root"]) / path
 
 

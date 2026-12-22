@@ -7,7 +7,7 @@
 
 Run (GPU):  python gpu_preflight.py --clean DDI2025 --std /content/std \
               --configs ../configs/models/tddi.yaml ../configs/models/moeddi.yaml \
-              --out ../runs/gpu_timing.json
+              --out ../results/gpu_timing.json
 Nothing here trains a model to convergence; it only measures speed.
 """
 

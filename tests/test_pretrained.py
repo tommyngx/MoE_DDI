@@ -37,7 +37,7 @@ def test_train_uses_shared_statistics_cache_outside_raw_data_folder(tmp_path):
         "_project_root": str(tmp_path),
         "run_name": "test",
         "data": {"root": "unused", "stats_path": "train_stats.npz"},
-        "training": {"run_dir": "runs/test"},
+        "training": {"run_dir": "results/runs/test"},
         "evaluation": {},
         "model": {"name": "moeddi"},
         "seed": 1,

@@ -8,4 +8,4 @@ model:
 training:
   freeze_tddi_epochs: 0
   tddi_backbone_lr_multiplier: 1.0
-  run_dir: runs/moeddi_no_global
+  run_dir: results/runs/moeddi_no_global

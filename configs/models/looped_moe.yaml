@@ -60,7 +60,7 @@ training:
   early_stopping_patience: 20
   selection_metric: macro_f1
   device: auto
-  run_dir: runs/looped_k4
+  run_dir: results/runs/looped_k4
 evaluation:
   max_rows: null
   top_k:

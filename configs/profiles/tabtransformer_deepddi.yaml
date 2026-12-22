@@ -5,4 +5,4 @@ data:
   expected_num_features: 100
   num_classes: 86
 training:
-  run_dir: runs/tabtransformer_deepddi_seed2026
+  run_dir: results/runs/tabtransformer_deepddi_seed2026

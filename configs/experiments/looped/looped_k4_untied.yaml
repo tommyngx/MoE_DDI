@@ -5,4 +5,4 @@ run_name: looped_k4_untied
 model:
   share_weights: false
 training:
-  run_dir: runs/looped_k4_untied
+  run_dir: results/runs/looped_k4_untied

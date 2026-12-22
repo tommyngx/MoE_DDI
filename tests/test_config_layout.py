@@ -42,9 +42,10 @@ def test_circular_extends_is_rejected(tmp_path):
 
 def test_storage_env_moves_runs_and_data(tmp_path, monkeypatch):
     config = {"_project_root": str(ROOT)}
-    assert resolve_project_path(config, "runs/a") == ROOT / "runs" / "a"
+    assert resolve_project_path(config, "results/runs/a") == ROOT / "results" / "runs" / "a"
     monkeypatch.setenv("MOEDDI_RUNS_DIR", str(tmp_path / "r"))
     monkeypatch.setenv("MOEDDI_DATA_DIR", str(tmp_path / "d"))
-    assert resolve_project_path(config, "runs/a/b.pt") == tmp_path / "r" / "a" / "b.pt"
+    assert resolve_project_path(config, "results/runs/a/b.pt") == tmp_path / "r" / "a" / "b.pt"
+    assert resolve_project_path(config, "results/README.md") == ROOT / "results" / "README.md"
     assert resolve_project_path(config, "data/standard") == tmp_path / "d" / "standard"
     assert resolve_project_path(config, "configs/x.yaml") == ROOT / "configs" / "x.yaml"

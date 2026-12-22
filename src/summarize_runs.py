@@ -1,9 +1,9 @@
 """Collect finished runs into one table: mean +/- sd over seeds, per model.
 
-Reads runs/<model>_<tag>_s<seed>/test_predictions.npz (from dump_predictions.py).
+Reads results/runs/<model>_<tag>_s<seed>/test_predictions.npz (from dump_predictions.py).
 Reports accuracy, macro-F1 and macro-F1 on rare classes (< --low-support test rows).
 
-Run:  python summarize_runs.py --runs ../runs --tag DDI2025 [--out ../runs/summary_DDI2025.md]
+Run:  python summarize_runs.py --tag DDI2025 [--out ../results/summary_DDI2025.md]
       --tag = the part after the model name: DDI2025, DDI2025_e40,
       DDI2025_unseen_drug_one_s2026, ...
 """

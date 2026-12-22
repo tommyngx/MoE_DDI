@@ -100,7 +100,7 @@ def apply_overrides(config: dict, args: argparse.Namespace) -> dict:
     if args.run_dir:
         config["training"]["run_dir"] = args.run_dir
     elif args.run_name:
-        config["training"]["run_dir"] = f"runs/{args.run_name}"
+        config["training"]["run_dir"] = f"results/runs/{args.run_name}"
 
     scalar_overrides = {
         ("data", "batch_size"): args.batch_size,

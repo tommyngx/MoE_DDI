@@ -398,7 +398,7 @@ def resolve_run_dir(config: dict) -> Path:
     training_config = config["training"]
     value = training_config.get("run_dir") or training_config.get("output_dir")
     if not value:
-        value = f"runs/{config['run_name']}"
+        value = f"results/runs/{config['run_name']}"
     return resolve_project_path(config, value)
 
 

@@ -1,16 +1,14 @@
-# ── Heavy / external data: lives on the store (RDS, later HF), never in git ──────────────
+# ── Heavy data (data/raw, external, hf_download, standard, ...): lives on the store ──────
 /Dataset/
 /dataset/
 /datasets/
 /data/*
 !/data/README.md
-/external_data/
-/hf_download/
 /Reference/
 /reference
 
 # ── Run outputs, weights, caches ─────────────────────────────────────────────────────────
-/runs/
+/results/runs/
 /artifacts/
 /cache/
 /checkpoints/
@@ -22,7 +20,7 @@
 *.ckpt
 *.safetensors
 *.npz
-!/splits/*.npz
+!/configs/splits/*.npz
 .cache/
 
 # ── Python / tooling ─────────────────────────────────────────────────────────────────────

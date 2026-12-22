@@ -5,4 +5,4 @@ run_name: moeddi_dense_router
 model:
   router_top_k: null
 training:
-  run_dir: runs/moeddi_dense_router
+  run_dir: results/runs/moeddi_dense_router
