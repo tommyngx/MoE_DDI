@@ -1,0 +1,8 @@
+# Control for H2: K separate blocks, same depth as looped_k4 (~3.0M parameters).
+# Derived from configs/moeddi.yaml (DDI2025). Run with: --data <path>/Dataset/DDI2025 --seed N
+extends: ../../models/looped_moe.yaml
+run_name: looped_k4_untied
+model:
+  share_weights: false
+training:
+  run_dir: runs/looped_k4_untied

@@ -1,0 +1,8 @@
+extends: ../models/tabtransformer.yaml
+run_name: tabtransformer_deepddi_seed2026
+data:
+  root: Dataset/DeepDDI
+  expected_num_features: 100
+  num_classes: 86
+training:
+  run_dir: runs/tabtransformer_deepddi_seed2026

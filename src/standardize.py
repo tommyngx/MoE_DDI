@@ -22,6 +22,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from storage import data_dir, standard_dir
+
 SPLITS = ("train", "validation", "test")
 META_COLUMNS = [
     "drugid-drug_a",
@@ -170,8 +172,8 @@ def add_structure_keys(pairs: pd.DataFrame, drugs: pd.DataFrame) -> pd.DataFrame
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--raw", default="data/raw", type=Path)
-    parser.add_argument("--out", default="data/standard", type=Path)
+    parser.add_argument("--raw", default=data_dir() / "raw", type=Path)
+    parser.add_argument("--out", default=standard_dir(), type=Path)
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 

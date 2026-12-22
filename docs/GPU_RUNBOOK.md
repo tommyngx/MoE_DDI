@@ -39,7 +39,7 @@ be epoch 0 (= T-DDI). Consequences to report honestly:
 3. **Preflight and timing** (about 5 minutes; decides the epoch budget)
    ```bash
    cd src && python gpu_preflight.py --clean DDI2025 --std /content/std --device cuda \
-     --configs ../configs/tddi.yaml ../configs/moeddi.yaml ../configs/exp_residual_mlp.yaml \
+     --configs ../configs/models/tddi.yaml ../configs/models/moeddi.yaml ../configs/models/residual_mlp.yaml \
      --out ../runs/gpu_timing.json
    ```
    Read: `epoch_minutes_estimate`, `peak_gpu_gb` (must be well under the card's memory),

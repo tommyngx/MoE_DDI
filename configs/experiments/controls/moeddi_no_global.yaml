@@ -1,0 +1,11 @@
+# Control: family MoE without the T-DDI global path.
+# Derived from configs/moeddi.yaml (DDI2025). Run with: --data <path>/Dataset/DDI2025 --seed N
+extends: ../../models/moeddi.yaml
+run_name: moeddi_no_global
+model:
+  use_tddi_backbone: false
+  zero_init_moe_residual: false
+training:
+  freeze_tddi_epochs: 0
+  tddi_backbone_lr_multiplier: 1.0
+  run_dir: runs/moeddi_no_global

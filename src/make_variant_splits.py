@@ -21,6 +21,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from storage import standard_dir
+
 VARIANTS = {"unseen_drug_one": (0.10, 0.10), "unseen_drug_both": (0.20, 0.10)}
 
 
@@ -53,7 +55,7 @@ def unseen_drug_split(pairs: pd.DataFrame, variant: str, seed: int) -> np.ndarra
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--std", default="data/standard", type=Path)
+    parser.add_argument("--std", default=standard_dir(), type=Path)
     parser.add_argument("--seed", default=2026, type=int)
     args = parser.parse_args()
     out_dir = args.std / "clean" / "variants"

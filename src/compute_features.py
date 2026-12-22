@@ -21,6 +21,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from storage import standard_dir
+
 # RDKit is imported lazily: training only needs the stored per-drug table, not RDKit.
 # The released CSVs have 11 VSA_EState columns (0..10). RDKit 2017.09 bucketed VSA_EState with
 # the EState bin edges (an old library quirk); current RDKit uses its own 9 edges and gives
@@ -165,7 +167,7 @@ def main() -> None:
     parser.add_argument("--verify", type=Path, help="released train_extracted.csv to compare with")
     parser.add_argument("--names", type=Path, default=Path("Reference/tddi-main/material/"
                         "list_of_all_features_ascending_order.txt"))
-    parser.add_argument("--std", type=Path, default=Path("data/standard"))
+    parser.add_argument("--std", type=Path, default=standard_dir())
     parser.add_argument("--rows", type=int, default=300)
     parser.add_argument("--sample", type=int, default=0, help="random rows over the whole file")
     args = parser.parse_args()

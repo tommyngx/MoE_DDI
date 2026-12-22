@@ -11,7 +11,7 @@
 # groups:  baselines | controls | package1 | scaling | looped | all
 #   package1 = tddi, moeddi, dense (same total), dense (same active), 4 router controls
 #              = 8 configs x 3 seeds = 24 runs per dataset/setting
-# options: PYTHON=path/to/python (default: python); SEEDS="2026 2027 2028" (default), DRY_RUN=1 (print only), STD=data/standard
+# options: MOEDDI_RUNS_DIR / MOEDDI_DATA_DIR (heavy folders elsewhere), PYTHON=path/to/python (default: python); SEEDS="2026 2027 2028" (default), DRY_RUN=1 (print only), STD=data/standard
 #          VARIANT = "" | unseen_drug_one_s2026 | unseen_drug_both_s2026
 #          EPOCHS=N      cap the epoch budget (configs say 200); decide it from gpu_preflight
 #          WARM=1 (default) hybrids and dense controls start from the T-DDI of the SAME seed,
@@ -22,7 +22,10 @@
 set -euo pipefail
 SEEDS="${SEEDS:-2026 2027 2028}"
 GROUP="${1:-package1}"
-STD="${STD:-data/standard}"
+# Heavy folders can live outside the checkout (RDS mount, scratch disk):
+#   MOEDDI_DATA_DIR replaces data/, MOEDDI_RUNS_DIR replaces runs/  (see docs/STORAGE.md)
+RUNS="${MOEDDI_RUNS_DIR:-runs}"
+STD="${STD:-${MOEDDI_DATA_DIR:-data}/standard}"
 SOURCE_ARGS=()
 TAG=""
 if [[ -n "${CLEAN:-}" ]]; then
@@ -50,24 +53,23 @@ run() { echo "+ $*"; [[ -n "${DRY_RUN:-}" ]] || "$@"; }
 # Which T-DDI config initialises each config (empty = trained from scratch).
 tddi_for() {
   case "$(basename "$1" .yaml)" in
-    tddi|exp_tddi_*) echo "" ;;
-    exp_moeddi_no_global|exp_looped_k1|exp_looped_k2|exp_looped_k4|exp_looped_k8|exp_looped_k4_untied)
-      echo "" ;;
-    exp_moeddi_s|exp_residual_mlp_s) echo "exp_tddi_s" ;;
-    exp_moeddi_m|exp_residual_mlp_m) echo "exp_tddi_m" ;;
-    *) echo "tddi" ;;
+    tddi|tddi_*) echo "" ;;
+    moeddi_no_global|looped_k1|looped_k2|looped_k4|looped_k8|looped_k4_untied) echo "" ;;
+    moeddi_s|residual_mlp_s) echo "$S/tddi_s.yaml" ;;
+    moeddi_m|residual_mlp_m) echo "$S/tddi_m.yaml" ;;
+    *) echo "$M/tddi.yaml" ;;
   esac
 }
 
-baselines=(configs/tddi.yaml configs/moeddi.yaml)
-dense=(configs/exp_residual_mlp.yaml configs/exp_residual_mlp_active.yaml)
-routers=(configs/exp_moeddi_random_family.yaml configs/exp_moeddi_uniform_router.yaml
-         configs/exp_moeddi_dense_router.yaml configs/exp_moeddi_no_global.yaml)
-scaling=(configs/exp_tddi_s.yaml configs/exp_moeddi_s.yaml configs/exp_residual_mlp_s.yaml
-         configs/exp_tddi_m.yaml configs/exp_moeddi_m.yaml configs/exp_residual_mlp_m.yaml)
-looped=(configs/exp_looped_k1.yaml configs/exp_looped_k2.yaml configs/exp_looped_k4.yaml
-        configs/exp_looped_k8.yaml configs/exp_looped_k4_untied.yaml
-        configs/exp_looped_k4_residual.yaml)
+M=configs/models; C=configs/experiments/controls; S=configs/experiments/scaling; L=configs/experiments/looped
+baselines=($M/tddi.yaml $M/moeddi.yaml)
+dense=($M/residual_mlp.yaml $C/residual_mlp_active.yaml)
+routers=($C/moeddi_random_family.yaml $C/moeddi_uniform_router.yaml
+         $C/moeddi_dense_router.yaml $C/moeddi_no_global.yaml)
+scaling=($S/tddi_s.yaml $S/moeddi_s.yaml $S/residual_mlp_s.yaml
+         $S/tddi_m.yaml $S/moeddi_m.yaml $S/residual_mlp_m.yaml)
+looped=($L/looped_k1.yaml $L/looped_k2.yaml $L/looped_k4.yaml
+        $L/looped_k8.yaml $L/looped_k4_untied.yaml $L/looped_k4_residual.yaml)
 case "${GROUP}" in
   baselines) CONFIGS=("${baselines[@]}") ;;
   controls|package1) CONFIGS=("${baselines[@]}" "${dense[@]}" "${routers[@]}") ;;
@@ -78,16 +80,16 @@ case "${GROUP}" in
 esac
 
 for config in "${CONFIGS[@]}"; do
-  name="$(basename "${config}" .yaml)"; name="${name#exp_}"
+  name="$(basename "${config}" .yaml)"
   parent="$(tddi_for "${config}")"
   for seed in ${SEEDS}; do
     run_name="${name}${TAG}_s${seed}"
     # skip finished runs so an interrupted Colab session can simply be restarted
-    if [[ -f "runs/${run_name}/test_predictions.npz" ]]; then echo "= done: ${run_name}"; continue; fi
+    if [[ -f "${RUNS}/${run_name}/test_predictions.npz" ]]; then echo "= done: ${run_name}"; continue; fi
     WARM_ARGS=()
     if [[ "${WARM}" == "1" && -n "${parent}" ]]; then
-      pname="${parent#exp_}"
-      ckpt="runs/${pname}${TAG}_s${seed}/best_${CKPT_TAG}.pt"
+      pname="$(basename "${parent}" .yaml)"
+      ckpt="${RUNS}/${pname}${TAG}_s${seed}/best_${CKPT_TAG}.pt"
       if [[ -z "${DRY_RUN:-}" && ! -f "${ckpt}" ]]; then
         echo "missing T-DDI checkpoint ${ckpt}: run the baselines group for this seed first"; exit 1
       fi
@@ -96,11 +98,11 @@ for config in "${CONFIGS[@]}"; do
     run "${PYTHON:-python}" src/train.py --config "${config}" "${SOURCE_ARGS[@]}" --seed "${seed}" \
       --run-name "${run_name}" ${EPOCH_ARGS[@]+"${EPOCH_ARGS[@]}"} ${WARM_ARGS[@]+"${WARM_ARGS[@]}"}
     run "${PYTHON:-python}" src/dump_predictions.py --config "${config}" "${SOURCE_ARGS[@]}" \
-      --checkpoint "runs/${run_name}/best_${CKPT_TAG}.pt" \
-      --out "runs/${run_name}/test_predictions.npz"
+      --checkpoint "${RUNS}/${run_name}/best_${CKPT_TAG}.pt" \
+      --out "${RUNS}/${run_name}/test_predictions.npz"
     is_tddi=0; [[ "${name}" == tddi || "${name}" == tddi_* ]] && is_tddi=1
     if [[ "${PRUNE}" == "1" && "${is_tddi}" == "0" && " ${KEEP_CKPT_SEEDS} " != *" ${seed} "* ]]; then
-      run rm -f "runs/${run_name}/best_${CKPT_TAG}.pt"
+      run rm -f "${RUNS}/${run_name}/best_${CKPT_TAG}.pt"
     fi
   done
 done

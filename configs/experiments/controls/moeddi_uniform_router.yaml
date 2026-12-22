@@ -1,0 +1,8 @@
+# Control: every expert weighted 1/E, no routing decision.
+# Derived from configs/moeddi.yaml (DDI2025). Run with: --data <path>/Dataset/DDI2025 --seed N
+extends: ../../models/moeddi.yaml
+run_name: moeddi_uniform_router
+model:
+  router_mode: uniform
+training:
+  run_dir: runs/moeddi_uniform_router

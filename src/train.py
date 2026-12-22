@@ -7,11 +7,12 @@ from pathlib import Path
 from clean_data import apply_clean_source
 from config import load_config, resolve_dataset_tag, resolve_project_path, shared_stats_path
 from engine import load_and_validate_schema, prepare_statistics, resolve_run_dir, train
+from storage import standard_dir
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Train MoEDDI or a configured baseline")
-    parser.add_argument("--config", default="configs/moeddi.yaml")
+    parser.add_argument("--config", default="configs/models/moeddi.yaml")
     parser.add_argument(
         "--data",
         "--input-dir",
@@ -24,7 +25,7 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["DDI2025", "DeepDDI_86", "FDA_DDI_92"],
         help="Train on the clean leak-free tables (data/standard/clean) instead of CSV files",
     )
-    parser.add_argument("--clean-dir", default="data/standard")
+    parser.add_argument("--clean-dir", default=str(standard_dir()))
     parser.add_argument("--clean-variant", help="e.g. unseen_drug_one_s2026")
     parser.add_argument("--train-file", help="Training CSV filename inside input-dir")
     parser.add_argument("--validation-file", help="Validation CSV filename inside input-dir")

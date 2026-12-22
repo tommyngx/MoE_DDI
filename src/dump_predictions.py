@@ -20,6 +20,7 @@ from config import load_config, resolve_project_path, resolve_stats_path, shared
 from engine import _forward, load_and_validate_schema, make_stream
 from models import build_model
 from preprocessing import TrainStatistics
+from storage import standard_dir
 from utils import select_device, set_seed
 
 
@@ -29,7 +30,7 @@ def main() -> None:
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--data", dest="data_dir")
     parser.add_argument("--clean", choices=["DDI2025", "DeepDDI_86", "FDA_DDI_92"])
-    parser.add_argument("--clean-dir", default="data/standard")
+    parser.add_argument("--clean-dir", default=str(standard_dir()))
     parser.add_argument("--clean-variant")
     parser.add_argument("--out", required=True, help="Output .npz path")
     parser.add_argument("--stats-path")

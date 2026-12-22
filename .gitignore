@@ -1,65 +1,73 @@
-# Raw datasets (large, local-only)
+# ── Heavy / external data: lives on the store (RDS, later HF), never in git ──────────────
 /Dataset/
 /dataset/
 /datasets/
-/data/raw/
-/data/external/
-/reference
+/data/*
+!/data/README.md
+/external_data/
+/hf_download/
 /Reference/
+/reference
 
-# Local-only documentation requested by the project owner
-/README.md
-/submission/
-
-# Generated data and experiment artifacts
+# ── Run outputs, weights, caches ─────────────────────────────────────────────────────────
+/runs/
 /artifacts/
 /cache/
 /checkpoints/
 /outputs/
-/runs/
 /wandb/
 /mlruns/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.npz
+!/splits/*.npz
+.cache/
 
-# Python
+# ── Python / tooling ─────────────────────────────────────────────────────────────────────
 /.venv/
 __pycache__/
 *.py[cod]
 *.egg-info/
+build/
+dist/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .coverage
 htmlcov/
+.ipynb_checkpoints/
 
-# Editors and OS
-.DS_Store
-.idea/
-.vscode/
-
-# Secrets and local overrides
+# ── Secrets and machine-specific overrides ───────────────────────────────────────────────
 .env
 .env.*
 !.env.example
 configs/local*.yaml
+scripts/local*.sh
 
-# External DDI datasets downloaded for the extension study
-/external_data/
-/hf_download/
+# ── Editors and OS ───────────────────────────────────────────────────────────────────────
+.DS_Store
+.idea/
+.vscode/
 
-# data/: only the README is tracked (everything else is raw, derived or packed data)
-/data/*
-!/data/README.md
-
-# Local scratch, renders and generated outputs
+# ── Local scratch and generated renders ──────────────────────────────────────────────────
 /tmp/
 /test_run/
 /output/
-
-# Paper/poster build leftovers
 *.aux
 *.bbl
 *.blg
 *.log
 *.out
 *.synctex.gz
-/poster/archive/
+
+# ── Local-only documents requested by the project owner ──────────────────────────────────
+/README.md
+/submission/
+
+# ── Held back until the numbers in them are refreshed (stale FDA-DDI-92 figures) ─────────
+# Remove a line to start tracking that folder.
+/poster/
+/showcase/
+/AI4DD_NeurIPS_2026_workshop/

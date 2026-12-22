@@ -38,7 +38,7 @@ T-DDI-style numerical MLP on the same 3,780 descriptors and splits.
   seeds, epoch budget, selection metric, and evaluation code.
 - Report accuracy, macro/micro/weighted F1, per-class F1/support, top-k
   accuracy, and calibration on the complete held-out test set.
-- Treat `configs/tddi.yaml` as a configurable reproduction profile, not proof
+- Treat `configs/models/tddi.yaml` as a configurable reproduction profile, not proof
   of exact paper reproduction until parameter counts and all hyperparameters
   have been checked against the authors' released code.
 - Never compare a full-test score with a filtered high-confidence score.
@@ -73,9 +73,9 @@ T-DDI-style numerical MLP on the same 3,780 descriptors and splits.
 ```bash
 python -m pytest
 python -m ruff check .
-moeddi inspect --config configs/smoke.yaml
-python src/train.py --config configs/smoke.yaml --data Dataset --force-stats
-python src/evaluate.py --config configs/smoke.yaml --data Dataset \
+moeddi inspect --config configs/profiles/smoke.yaml
+python src/train.py --config configs/profiles/smoke.yaml --data Dataset --force-stats
+python src/evaluate.py --config configs/profiles/smoke.yaml --data Dataset \
   --run-dir runs/smoke --checkpoint runs/smoke/best.pt
 ```
 

@@ -50,7 +50,7 @@ the gap should not be attributed to missing descriptors before rerunning the cor
 
 ## Changes made
 
-- `configs/tddi.yaml` now matches all active single-model hyperparameters above.
+- `configs/models/tddi.yaml` now matches all active single-model hyperparameters above.
 - Normalization is configurable; T-DDI and the new hybrid both use `none` so the embedded global
   backbone receives the same raw descriptors before its internal LayerNorm.
 - Evaluation can average any number of checkpoints in one streaming pass and reports predictive
@@ -79,12 +79,12 @@ official validation set used to select the hybrid.
 
 ```bash
 python src/train.py \
-  --config configs/tddi.yaml \
+  --config configs/models/tddi.yaml \
   --data Dataset \
   --run-name tddi_single_seed42
 
 python src/train.py \
-  --config configs/moeddi.yaml \
+  --config configs/models/moeddi.yaml \
   --data Dataset \
   --run-name moeddi_hybrid_seed42 \
   --seed 42 \
@@ -105,7 +105,7 @@ CSV files, trains all members, averages probabilities, and writes the ensemble a
 
 ```bash
 python src/tddi_cv.py \
-  --config configs/tddi.yaml \
+  --config configs/models/tddi.yaml \
   --data Dataset \
   --run-dir runs/tddi_paper_seed42
 ```
@@ -114,7 +114,7 @@ The generic evaluator also supports a deep ensemble of separately trained checkp
 
 ```bash
 python src/evaluate.py \
-  --config configs/moeddi.yaml \
+  --config configs/models/moeddi.yaml \
   --checkpoint runs/moeddi_seed42/best.pt \
                runs/moeddi_seed43/best.pt \
                runs/moeddi_seed44/best.pt \

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import os
 from pathlib import Path
 from typing import Any
 
@@ -80,15 +81,37 @@ def _deep_merge(base: dict[str, Any], update: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _read_yaml_with_extends(path: Path, chain: tuple[Path, ...] = ()) -> dict[str, Any]:
+    """Read a YAML file; `extends: <path or list>` (relative to the file) is merged first."""
+    path = path.resolve()
+    if path in chain:
+        raise ValueError(f"Circular config 'extends': {' -> '.join(map(str, (*chain, path)))}")
+    with path.open("r", encoding="utf-8") as handle:
+        raw = yaml.safe_load(handle) or {}
+    if not isinstance(raw, dict):
+        raise ValueError(f"Configuration root must be a mapping: {path}")
+    parents = raw.pop("extends", None) or []
+    if isinstance(parents, str):
+        parents = [parents]
+    merged: dict[str, Any] = {}
+    for parent in parents:
+        merged = _deep_merge(merged, _read_yaml_with_extends(path.parent / parent, (*chain, path)))
+    return _deep_merge(merged, raw)
+
+
+def find_project_root(path: Path) -> Path:
+    """Nearest folder above `path` holding pyproject.toml (configs may sit in sub-folders)."""
+    for folder in path.resolve().parents:
+        if (folder / "pyproject.toml").is_file():
+            return folder
+    return path.resolve().parent.parent
+
+
 def load_config(path: str | Path) -> dict[str, Any]:
     path = Path(path).resolve()
-    with path.open("r", encoding="utf-8") as handle:
-        user_config = yaml.safe_load(handle) or {}
-    if not isinstance(user_config, dict):
-        raise ValueError(f"Configuration root must be a mapping: {path}")
-    config = _deep_merge(DEFAULT_CONFIG, user_config)
+    config = _deep_merge(DEFAULT_CONFIG, _read_yaml_with_extends(path))
     config["_config_path"] = str(path)
-    config["_project_root"] = str(path.parent.parent)
+    config["_project_root"] = str(find_project_root(path))
     validate_config(config)
     return config
 
@@ -111,10 +134,19 @@ def resolve_dataset_tag(config: dict[str, Any]) -> str:
     return name if name else "dataset"
 
 
+# Heavy folders may live outside the checkout (RDS mount, scratch disk, ...):
+#   MOEDDI_DATA_DIR replaces the project's data/, MOEDDI_RUNS_DIR replaces runs/.
+STORAGE_ENV = {"data": "MOEDDI_DATA_DIR", "runs": "MOEDDI_RUNS_DIR"}
+
+
 def resolve_project_path(config: dict[str, Any], value: str | Path) -> Path:
     path = Path(value)
     if path.is_absolute():
         return path
+    if path.parts and path.parts[0] in STORAGE_ENV:
+        override = os.environ.get(STORAGE_ENV[path.parts[0]])
+        if override:
+            return Path(override).expanduser().joinpath(*path.parts[1:])
     return Path(config["_project_root"]) / path
 
 

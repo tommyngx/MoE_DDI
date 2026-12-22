@@ -6,7 +6,8 @@
    forward-only evaluation throughput; extrapolated minutes per epoch and total hours.
 
 Run (GPU):  python gpu_preflight.py --clean DDI2025 --std /content/std \
-              --configs ../configs/tddi.yaml ../configs/moeddi.yaml --out ../runs/gpu_timing.json
+              --configs ../configs/models/tddi.yaml ../configs/models/moeddi.yaml \
+              --out ../runs/gpu_timing.json
 Nothing here trains a model to convergence; it only measures speed.
 """
 
@@ -33,6 +34,7 @@ from engine import _forward
 from losses import build_loss
 from make_standard_splits import PRIORITY, check_clean, load_clean
 from models import build_model, count_parameters
+from storage import standard_dir
 from utils import select_device
 
 
@@ -147,7 +149,7 @@ def time_config(path: Path, dataset: str, std: Path, variant: str | None, device
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--clean", default="DDI2025", choices=list(PRIORITY))
-    parser.add_argument("--std", default="data/standard", type=Path)
+    parser.add_argument("--std", default=standard_dir(), type=Path)
     parser.add_argument("--variant")
     parser.add_argument("--configs", nargs="+", type=Path, required=True)
     parser.add_argument("--steps", type=int, default=30)

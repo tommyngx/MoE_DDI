@@ -1,0 +1,8 @@
+extends: ../models/tabtransformer.yaml
+run_name: tabtransformer_fda2026_seed2026
+data:
+  root: Dataset/DDI_FDA2026
+  expected_num_features: 434
+  num_classes: 92
+training:
+  run_dir: runs/tabtransformer_fda2026_seed2026

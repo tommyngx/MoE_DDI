@@ -44,7 +44,7 @@ unparsable SMILES; its 10 pairs get NaN features and `keep=False`.
 
 ## Training from the clean tables
 
-`python src/train.py --config configs/moeddi.yaml --clean DDI2025 [--clean-variant unseen_drug_one_s2026]`
+`python src/train.py --config configs/models/moeddi.yaml --clean DDI2025 [--clean-variant unseen_drug_one_s2026]`
 (also `dump_predictions.py`). Unseen-drug variants: `src/make_variant_splits.py`.
 Everything training needs fits in one 29 MB archive: `bash scripts/pack_standard.sh`
 (checks for leaks first, writes `data/standard_pack/moeddi_standard.tar.gz` + `.sha256`).

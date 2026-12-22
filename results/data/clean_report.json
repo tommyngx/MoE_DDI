@@ -1,0 +1,86 @@
+{
+ "build": {
+  "DDI2025": {
+   "rows_in": 868069,
+   "self_pairs_dropped": 47,
+   "rows_out": 836949,
+   "unique_pairs": 828117,
+   "pairs_with_several_labels": 8763,
+   "pairs_inherited_split_from_earlier_dataset": 0,
+   "rows_per_split": {
+    "train": 513361,
+    "validation": 163665,
+    "test": 159923
+   },
+   "classes": 178,
+   "rows_dropped_label_absent_from_train": 0
+  },
+  "DeepDDI_86": {
+   "rows_in": 192284,
+   "self_pairs_dropped": 24,
+   "rows_out": 185171,
+   "unique_pairs": 183607,
+   "pairs_with_several_labels": 1560,
+   "pairs_inherited_split_from_earlier_dataset": 115710,
+   "rows_per_split": {
+    "train": 114037,
+    "validation": 36018,
+    "test": 35116
+   },
+   "classes": 86,
+   "rows_dropped_label_absent_from_train": 0
+  },
+  "FDA_DDI_92": {
+   "rows_in": 399021,
+   "self_pairs_dropped": 62873,
+   "rows_out": 12774,
+   "unique_pairs": 7825,
+   "pairs_with_several_labels": 2576,
+   "pairs_inherited_split_from_earlier_dataset": 4620,
+   "rows_per_split": {
+    "train": 8031,
+    "validation": 2420,
+    "test": 2323
+   },
+   "classes": 90,
+   "rows_dropped_label_absent_from_train": 1
+  }
+ },
+ "checks": {
+  "within": {
+   "DDI2025": {
+    "pairs_in_more_than_one_split": 0,
+    "duplicate_pair_label_rows": 0,
+    "self_pairs": 0,
+    "unknown_split_rows": 0
+   },
+   "DeepDDI_86": {
+    "pairs_in_more_than_one_split": 0,
+    "duplicate_pair_label_rows": 0,
+    "self_pairs": 0,
+    "unknown_split_rows": 0
+   },
+   "FDA_DDI_92": {
+    "pairs_in_more_than_one_split": 0,
+    "duplicate_pair_label_rows": 0,
+    "self_pairs": 0,
+    "unknown_split_rows": 0
+   }
+  },
+  "across": {
+   "DDI2025__DeepDDI_86": {
+    "shared_pairs": 115710,
+    "shared_pairs_with_different_split": 0
+   },
+   "DDI2025__FDA_DDI_92": {
+    "shared_pairs": 3285,
+    "shared_pairs_with_different_split": 0
+   },
+   "DeepDDI_86__FDA_DDI_92": {
+    "shared_pairs": 3649,
+    "shared_pairs_with_different_split": 0
+   }
+  },
+  "ok": true
+ }
+}

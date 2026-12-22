@@ -5,7 +5,7 @@ active = total - (num_experts - k) * mean expert size. The CODE STILL RUNS ALL E
 (no sparse kernel), so measured latency is that of the dense-compute implementation and
 must not be reported as a sparse speed-up.
 
-Run:  python measure_efficiency.py --clean-dir ../data/standard configs/*.yaml
+Run:  python measure_efficiency.py configs/models/*.yaml configs/experiments/*/*.yaml
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ import torch
 from clean_data import apply_clean_source, clean_schema
 from config import load_config
 from models import build_model, count_parameters
+from storage import standard_dir
 
 
 def active_parameters(model: torch.nn.Module, total: int) -> int:
@@ -62,7 +63,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("configs", nargs="+", type=Path)
     parser.add_argument("--dataset", default="DDI2025")
-    parser.add_argument("--clean-dir", default="data/standard", type=Path)
+    parser.add_argument("--clean-dir", default=standard_dir(), type=Path)
     parser.add_argument("--batch", default=64, type=int)
     parser.add_argument("--repeats", default=3, type=int)
     parser.add_argument("--out", type=Path)

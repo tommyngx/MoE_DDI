@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from bootstrap_ci import summarize
+from storage import runs_dir
 
 
 def load_run(path: Path, low_support: int) -> dict[str, float]:
@@ -63,7 +64,7 @@ def table(found: dict, metrics=("accuracy", "macro_f1", "low_support_macro_f1"))
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--runs", default="runs", type=Path)
+    parser.add_argument("--runs", default=runs_dir(), type=Path)
     parser.add_argument("--tag", required=True)
     parser.add_argument("--low-support", type=int, default=50)
     parser.add_argument("--out", type=Path)

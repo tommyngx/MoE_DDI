@@ -10,7 +10,7 @@ from engine import evaluate_checkpoint
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate a MoEDDI checkpoint")
-    parser.add_argument("--config", default="configs/moeddi.yaml")
+    parser.add_argument("--config", default="configs/models/moeddi.yaml")
     parser.add_argument(
         "--checkpoint",
         required=True,

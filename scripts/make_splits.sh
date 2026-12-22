@@ -9,9 +9,9 @@ SEED="${SEED:-2026}"
 mkdir -p splits
 config_for() {
   case "$1" in
-    DDI2025) echo configs/moeddi.yaml ;;
-    DeepDDI) echo configs/moeddi_deepddi.yaml ;;
-    DDI_FDA2026) echo configs/moeddi_ddi_fda2026.yaml ;;
+    DDI2025) echo configs/models/moeddi.yaml ;;
+    DeepDDI) echo configs/profiles/moeddi_deepddi.yaml ;;
+    DDI_FDA2026) echo configs/profiles/moeddi_ddi_fda2026.yaml ;;
   esac
 }
 for corpus in DDI2025 DeepDDI DDI_FDA2026; do

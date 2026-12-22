@@ -29,6 +29,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from storage import standard_dir
+
 PRIORITY = ("DDI2025", "DeepDDI_86", "FDA_DDI_92")
 KEEP_ORIGINAL_SPLIT = {"DDI2025"}
 FRACTIONS = (0.6, 0.2, 0.2)
@@ -182,7 +184,7 @@ def load_clean(std: Path, name: str, split: str | None = None) -> pd.DataFrame:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--std", default="data/standard", type=Path)
+    parser.add_argument("--std", default=standard_dir(), type=Path)
     parser.add_argument("--seed", default=SEED, type=int)
     parser.add_argument("--check-only", action="store_true", help="only re-check written tables")
     args = parser.parse_args()
