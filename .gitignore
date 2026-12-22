@@ -4,6 +4,7 @@
 /datasets/
 /data/*
 !/data/README.md
+# Local reference code and paper material (Reference/paper/): stays on this machine
 /Reference/
 /reference
 
@@ -60,9 +61,3 @@ scripts/local*.sh
 *.out
 *.synctex.gz
 
-# ── Local-only documents requested by the project owner ──────────────────────────────────
-/README.md
-
-# ── Paper material (poster, showcase, workshop paper, submission): held back until the ───
-# ── numbers in it are refreshed (stale FDA-DDI-92 figures). Remove the line to track it. ─
-/paper/
