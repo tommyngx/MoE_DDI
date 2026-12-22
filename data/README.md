@@ -15,7 +15,8 @@ archive, `standard/` the clean tables built from them, `standard_pack/` their 29
 | TWOSIDES | tatonettilab-resources.s3.amazonaws.com | multi-label side effects (FAERS) |
 
 Licences have not been checked. Run the overlap check before using any set as
-external validation. Originals stay in `../MoE_DDI_RDS_bundle` and `data/external/`.
+external validation. `external/` holds the same three auxiliary sets as `raw/DDIMDL`, `raw/DDInter2` and
+`raw/TWOSIDES` (checked identical) with their checksums, so only one copy is needed on the store.
 
 ## Clean tables (use these for training)
 
@@ -26,9 +27,14 @@ dataset (priority DDI2025 > DeepDDI-86 > FDA-DDI-92), so no leak inside or acros
 `bash scripts/prepare_data.sh check` re-verifies in seconds; load with
 `make_standard_splits.load_clean(std, name, split)`.
 
-Result: DDI2025 868,069 -> 836,949 rows; DeepDDI-86 192,284 -> 185,171;
-FDA-DDI-92 399,021 -> 12,774 (7,825 pairs, 90 classes). Original published splits differ,
-so numbers on these tables are not comparable with earlier reported results.
+| Dataset | Raw rows | Clean rows | Classes in train | Note |
+|---|---|---|---|---|
+| DDI2025 | 868,069 | 836,949 | 178 | main benchmark |
+| DeepDDI-86 | 192,284 | 185,171 | 83-86 | 63% of its pairs are also in DDI2025 (same split in both) |
+| FDA-DDI-92 | 399,021 | 12,774 | 90 | only 7,825 distinct pairs; small and noisy |
+
+The original published splits differ, so numbers on these tables are not comparable with earlier
+reported results. Full audit: `results/data/audit.json` and `clean_report.json`.
 
 ## Features (3,780 T-DDI descriptors for all three datasets)
 
@@ -46,7 +52,7 @@ unparsable SMILES; its 10 pairs get NaN features and `keep=False`.
 ## Training from the clean tables
 
 `python src/train.py --config configs/models/moeddi.yaml --clean DDI2025 [--clean-variant unseen_drug_one_s2026]`
-(also `dump_predictions.py`). Unseen-drug variants: `src/make_variant_splits.py`.
-Everything training needs fits in one 29 MB archive: `bash scripts/pack_standard.sh`
-(checks for leaks first, writes `data/standard_pack/moeddi_standard.tar.gz` + `.sha256`).
-Experiment matrix: `docs/EXPERIMENT_PLAN.md`; Colab runner: `notebooks/run_experiments.ipynb`.
+(also `dump_predictions.py`; variants come from `src/make_variant_splits.py`). Everything training
+needs fits in one 29 MB archive: `bash scripts/pack_standard.sh` (checks for leaks first, writes
+`data/standard_pack/moeddi_standard.tar.gz` and a `.sha256`). Experiment matrix:
+`docs/EXPERIMENT_PLAN.md`; Colab runner: `notebooks/run_experiments.ipynb`.

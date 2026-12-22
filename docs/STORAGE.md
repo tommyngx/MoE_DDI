@@ -10,6 +10,7 @@ Three top-level places matter:
 | `results/` | small evidence: audits, efficiency, summaries (`results/*.md|json`, `data/`, `efficiency/`) | yes |
 | `results/runs/` | checkpoints, per-sample predictions, logs | no, store |
 | `data/` | `raw/`, `external/`, `hf_download/`, `standard/`, `standard_pack/` (only `data/README.md` is tracked) | no, store |
+| `Reference/` | baseline code (`tddi-main`, `BiSHop-main`, `BB2`), `paper/` (poster, showcase, workshop paper, submission; stale FDA-DDI-92 numbers), `skills/` | no, this machine only |
 
 ## Pointing the code at another disk
 
@@ -40,7 +41,6 @@ removed by the scripts**: `prune-plan` only prints what is safe to delete, and o
 store copy verifies. Review that list, then delete (to the Trash) yourself or ask for it.
 
 Order of operations for the laptop: push, verify, prune-plan, you approve, delete locally.
-The RDS upload is waiting for the go-ahead that the other upload has finished and quota allows.
 
 ## Hugging Face later
 

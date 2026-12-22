@@ -17,6 +17,17 @@ T-DDI-style numerical MLP on the same 3,780 descriptors and splits.
   run root, metadata under `info/`, and plots under `plots/`; all are ignored.
 - Never load a complete split into RAM. The three CSVs total about 19 GB.
 
+## Current data pipeline (read first)
+
+- New results use the clean, leak-free tables (`bash scripts/prepare_data.sh`, `--clean <dataset>`),
+  not the original CSV splits. Numbers from the original splits are comparable with the paper only.
+- `data/`, `results/runs/` and all weights are not in git and may live on a store
+  (`MOEDDI_DATA_DIR`, `MOEDDI_RUNS_DIR`); see `docs/STORAGE.md`. Move data with
+  `scripts/sync_store.sh` (dry run by default), and never delete or upload data without the
+  owner's go-ahead. `Reference/` is local only.
+- Hybrids and controls warm-start from a T-DDI trained on the same seed and split; no external
+  weights are downloaded.
+
 ## Dataset contract
 
 - Discover columns by header name.
@@ -58,7 +69,8 @@ T-DDI-style numerical MLP on the same 3,780 descriptors and splits.
 
 ## Split rules
 
-- Existing train/validation/test files are the official random split.
+- Original CSV pipeline: the existing train/validation/test files are the official random split.
+  Clean tables: split decided per pair and kept consistent across datasets (`data/README.md`).
 - Strict unseen-drug split: assign each drug to exactly one partition and retain
   only pairs whose two drugs belong to the same partition. Mark cross-partition
   pairs as dropped.
@@ -79,7 +91,8 @@ python src/evaluate.py --config configs/profiles/smoke.yaml --data Dataset \
   --run-dir results/runs/smoke --checkpoint results/runs/smoke/best.pt
 ```
 
-For changes that affect full experiments, also run a bounded real-data trial and
+If `Dataset/` is not present, run the same smoke checks with `--clean <dataset>` instead of
+`--data Dataset`. For changes that affect full experiments, also run a bounded real-data trial and
 record the exact config and outcome. Do not claim full-dataset performance from
 a smoke run.
 

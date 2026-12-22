@@ -43,7 +43,7 @@ be epoch 0 (= T-DDI). Consequences to report honestly:
      --out ../results/gpu_timing.json
    ```
    Read: `epoch_minutes_estimate`, `peak_gpu_gb` (must be well under the card's memory),
-   `data_bound` (if true, feature building is the bottleneck: tell me, don't launch).
+   `data_bound` (if true, feature building is the bottleneck: stop and fix that before launching).
    `planning.hours_for_all_listed_configs_x_seeds` gives hours for 3 seeds at several epoch counts.
    Decision rule: pick `EPOCHS` so the whole package fits the session budget; note the
    configs say 200 epochs with early-stopping patience 50 and cosine period 50.

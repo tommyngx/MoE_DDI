@@ -14,11 +14,8 @@
 | `README.md` | placeholder; filled in when the paper is published |
 | `Makefile`, `.github/workflows/ci.yml` | `make check` = ruff + pytest, also run by CI |
 
-Never tracked, kept on the store (see `docs/STORAGE.md`): `Dataset/`, everything in `data/` except
-its README, `results/runs/` and all weights.
-Never tracked, kept on this machine only: `Reference/` with the baseline code (`tddi-main`,
-`BiSHop-main`, `BB2`) and `Reference/paper/` (poster, showcase, workshop paper, submission, renders;
-held back until the stale FDA-DDI-92 numbers in them are refreshed).
+What is tracked, what lives on the store, and what stays on this machine (`Reference/`: baseline
+code, `paper/`, `skills/`): `docs/STORAGE.md`.
 
 Quick start (clean, leak-free tables): `bash scripts/prepare_data.sh`, then
 `python src/train.py --config configs/models/moeddi.yaml --clean DDI2025`. Heavy folders can sit

@@ -6,20 +6,11 @@ from this plan (see "Data" below).
 
 ## Data
 
-All runs use the leak-free tables from `bash scripts/prepare_data.sh`
-(details in `data/README.md`): one row per (pair, label), splits decided per pair, a pair
-keeps the same split in every dataset, 3,780 T-DDI features rebuilt from 60 per-drug
-descriptors (verified against the released DDI2025 CSVs).
-
-| Dataset | Rows | Classes in train | Note |
-|---|---|---|---|
-| DDI2025 | 836,949 | 178 | main benchmark |
-| DeepDDI-86 | 185,171 | 83-86 | 63% of its pairs are also in DDI2025 (same split in both) |
-| FDA-DDI-92 | 12,774 | 90 | only ~3% of the published 399,021 rows were distinct; small and noisy |
-
-Settings (`VARIANT=`): random split (default), `unseen_drug_one_s2026` (test pairs have at
-least one drug never seen in training), `unseen_drug_both_s2026` (both drugs unseen; hardest).
-Unseen-drug variants are separate files, so they can be cross-checked only within a dataset.
+All runs use the leak-free tables from `bash scripts/prepare_data.sh` (rules, row counts and
+classes per dataset: `data/README.md`). Settings (`VARIANT=`): random split (default),
+`unseen_drug_one_s2026` (test pairs have at least one drug never seen in training),
+`unseen_drug_both_s2026` (both drugs unseen; hardest). Unseen-drug variants are separate files, so
+they can be cross-checked only within a dataset.
 
 Protocol, GPU steps and stop conditions: `docs/GPU_RUNBOOK.md` (hybrids warm-start from the T-DDI
 of the same seed; no external weights are used).
@@ -60,14 +51,12 @@ Parameter counts (measured by `src/measure_efficiency.py`, saved in `results/eff
 
 ## Order of work
 
-0. Calibrate time on DDI2025 (2 epochs of T-DDI); fix the epoch budget.
-1. `CLEAN=DDI2025 bash scripts/run_matrix.sh package1`: 24 runs. Report macro-F1 mean +/- sd
-   over 3 seeds; paired bootstrap (`src/bootstrap_ci.py`) between models on seed-matched dumps.
-2. Same group with `VARIANT=unseen_drug_one_s2026`, then `..._both_s2026`.
-3. DeepDDI-86 (random + unseen_one), then FDA-DDI-92 (random only; flag its size).
-4. `scaling`, then `looped` only if step 1 shows a real MoE gain.
-5. Per-class analysis (rare vs head classes) from `test_predictions.npz`; routing statistics
-   (which family each class uses) for the interpretability section.
+Run steps 3 to 7 of `docs/GPU_RUNBOOK.md` in that order: calibrate time, `package1` on DDI2025,
+then the unseen-drug variants, then DeepDDI-86 and FDA-DDI-92 (random only; flag its size).
+Report macro-F1 mean +/- sd over 3 seeds, with a paired bootstrap (`src/bootstrap_ci.py`) between
+models on seed-matched dumps. Then, only if `package1` shows a real MoE gain, `scaling` and
+`looped`. Finally per-class analysis (rare vs head classes) from `test_predictions.npz` and
+routing statistics (which family each class uses) for the interpretability section.
 
 Not covered here: pharmacology/RAG evidence base, explanation review, commercial-tool
 comparison, external-set validation beyond the splits above.
