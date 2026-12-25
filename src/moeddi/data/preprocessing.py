@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -30,10 +31,13 @@ class TrainStatistics:
         raise ValueError(f"Unknown normalization mode: {mode}")
 
     def save(self, path: str | Path) -> None:
+        """Write the statistics so that a run reading the file at the same moment (several
+        runs start together on a big GPU) sees the old file or the whole new one."""
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_name(f"{path.stem}.{os.getpid()}.tmp.npz")
         np.savez_compressed(
-            path,
+            temporary,
             mean=self.mean.astype(np.float32),
             std=self.std.astype(np.float32),
             class_counts=self.class_counts.astype(np.int64),
@@ -42,6 +46,7 @@ class TrainStatistics:
             schema_fingerprint=np.asarray(self.schema_fingerprint),
             cache_fingerprint=np.asarray(self.cache_fingerprint or ""),
         )
+        os.replace(temporary, path)
 
     @classmethod
     def load(cls, path: str | Path, schema: DatasetSchema | None = None) -> TrainStatistics:

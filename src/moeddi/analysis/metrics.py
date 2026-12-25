@@ -3,8 +3,20 @@ from __future__ import annotations
 import numpy as np
 import torch
 
+# Rows kept on the device before they are folded into the host counters; a flush moves a few
+# bytes per row, so a whole validation split (about 160,000 rows) is one flush.
+MAX_PENDING_ROWS = 1 << 20
+
 
 class ClassificationMetrics:
+    """Confusion matrix, top-k accuracy and calibration bins of a stream of batches.
+
+    `update_probabilities` only queues small per-row summaries (target, prediction, top-k
+    indices, confidence) on the device: no transfer and no host work per batch, so the GPU is
+    never made to wait. `flush` (called by `compute`) folds everything into the host counters
+    with the same operations, in the same row order, as a per-batch update would use.
+    """
+
     def __init__(
         self,
         num_classes: int,
@@ -20,38 +32,87 @@ class ClassificationMetrics:
         self.bin_count = np.zeros(calibration_bins, dtype=np.int64)
         self.bin_confidence = np.zeros(calibration_bins, dtype=np.float64)
         self.bin_correct = np.zeros(calibration_bins, dtype=np.float64)
+        self._pending: list[tuple] = []
+        self._pending_rows = 0
 
     def update(self, logits: torch.Tensor, targets: torch.Tensor) -> None:
         probabilities = torch.softmax(logits.detach(), dim=-1)
         self.update_probabilities(probabilities, targets)
 
+    def summarize(self, probabilities: torch.Tensor) -> tuple[torch.Tensor, ...]:
+        """(prediction, top-k indices, confidence) of every row. Trackers that count the same
+        batch (the whole batch and its confidence strata) can share one summary."""
+        probabilities = probabilities.detach()
+        max_k = min(max(self.top_k), self.num_classes)
+        confidence, _ = probabilities.max(dim=-1)
+        return (
+            probabilities.argmax(dim=-1),
+            probabilities.topk(max_k, dim=-1).indices,
+            confidence,
+        )
+
     def update_probabilities(
         self,
         probabilities: torch.Tensor,
         targets: torch.Tensor,
+        mask: torch.Tensor | None = None,
+        summary: tuple[torch.Tensor, ...] | None = None,
     ) -> None:
+        """Count a batch. `mask` (bool, one entry per row) counts only the marked rows; it
+        replaces `probabilities[mask]` so that no batch has to be indexed on the device.
+        `summary` is `summarize(probabilities)` when the caller already has it."""
         if probabilities.ndim != 2 or probabilities.shape[1] != self.num_classes:
             raise ValueError(
                 f"Expected probabilities with shape (N, {self.num_classes})"
             )
         if probabilities.shape[0] != targets.shape[0]:
             raise ValueError("Probabilities and targets must have the same batch size")
-        probabilities = probabilities.detach()
-        predictions = probabilities.argmax(dim=-1)
-        target_values = targets.detach().cpu().numpy().astype(np.int64)
-        predicted_values = predictions.cpu().numpy().astype(np.int64)
-        np.add.at(self.confusion, (target_values, predicted_values), 1)
-        self.total += len(target_values)
+        predictions, top_indices, confidence = summary or self.summarize(probabilities)
+        self._pending.append((targets.detach(), predictions, top_indices, confidence, mask))
+        self._pending_rows += int(targets.shape[0])
+        if self._pending_rows >= MAX_PENDING_ROWS:
+            self.flush()
 
-        max_k = min(max(self.top_k), self.num_classes)
-        top_indices = probabilities.topk(max_k, dim=-1).indices
+    def flush(self) -> None:
+        """Fold the queued batches into the counters (one transfer per kind of summary)."""
+        if not self._pending:
+            return
+        pending, self._pending, self._pending_rows = self._pending, [], 0
+        target_values = torch.cat([item[0] for item in pending]).cpu().numpy().astype(np.int64)
+        predicted_values = torch.cat([item[1] for item in pending]).cpu().numpy().astype(np.int64)
+        top_indices = torch.cat([item[2] for item in pending]).cpu().numpy()
+        confidence_values = torch.cat([item[3] for item in pending]).cpu().numpy()
+        if any(item[4] is not None for item in pending):
+            keep = (
+                torch.cat(
+                    [
+                        item[4]
+                        if item[4] is not None
+                        else torch.ones_like(item[0], dtype=torch.bool)
+                        for item in pending
+                    ]
+                )
+                .cpu()
+                .numpy()
+            )
+            target_values = target_values[keep]
+            predicted_values = predicted_values[keep]
+            top_indices = top_indices[keep]
+            confidence_values = confidence_values[keep]
+        if not len(target_values):
+            return
+        classes = self.num_classes
+        if target_values.min() < 0 or target_values.max() >= classes:
+            raise IndexError(f"target outside 0..{classes - 1}")
+        self.confusion += np.bincount(
+            target_values * classes + predicted_values, minlength=classes * classes
+        ).reshape(classes, classes)
+        self.total += len(target_values)
         for value in self.top_k:
             effective = min(value, self.num_classes)
-            correct = top_indices[:, :effective].eq(targets.unsqueeze(1)).any(dim=1)
-            self.top_correct[value] += int(correct.sum().item())
+            correct = (top_indices[:, :effective] == target_values[:, None]).any(axis=1)
+            self.top_correct[value] += int(correct.sum())
 
-        confidence, _ = probabilities.max(dim=-1)
-        confidence_values = confidence.cpu().numpy()
         correct_values = (predicted_values == target_values).astype(np.float64)
         bins = np.minimum(
             (confidence_values * len(self.bin_count)).astype(np.int64),
@@ -62,6 +123,7 @@ class ClassificationMetrics:
         np.add.at(self.bin_correct, bins, correct_values)
 
     def compute(self) -> tuple[dict[str, float], list[dict[str, float | int]]]:
+        self.flush()
         true_positive = np.diag(self.confusion).astype(np.float64)
         support = self.confusion.sum(axis=1).astype(np.float64)
         predicted = self.confusion.sum(axis=0).astype(np.float64)

@@ -17,6 +17,7 @@ import json
 import math
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import torch
@@ -26,15 +27,17 @@ from moeddi.core.config import load_config
 from moeddi.core.storage import standard_dir
 from moeddi.core.utils import select_device
 from moeddi.data.clean_data import (
+    CHUNK_ROWS,
     CleanBatchStream,
     apply_clean_source,
     clean_schema,
     discover_clean_labels,
     load_clean_source,
 )
+from moeddi.data.device_features import make_feature_builder
 from moeddi.models.losses import build_loss
 from moeddi.models.networks import build_model, count_parameters
-from moeddi.training.engine import _forward
+from moeddi.training.engine import _batches, _forward, eval_batch_size, make_optimizer
 
 
 def environment(device: torch.device) -> dict:
@@ -44,6 +47,14 @@ def environment(device: torch.device) -> dict:
         info.update(gpu=props.name, gpu_memory_gb=round(props.total_memory / 2**30, 1),
                     fp16_autocast=True)
     return info
+
+
+def wait_for_device(device: torch.device) -> None:
+    """Block until the device has done what it was sent (the timers below need it)."""
+    if device.type == "cuda":
+        torch.cuda.synchronize()
+    elif device.type == "mps":
+        torch.mps.synchronize()
 
 
 def check_data(std: Path, dataset: str) -> dict:
@@ -81,7 +92,15 @@ def time_config(path: Path, dataset: str, std: Path, variant: str | None, device
     )
     model = build_model(config, schema).to(device)
     criterion = build_loss(config, counts, device)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=1e-5)
+    config["training"]["learning_rate"], config["training"]["weight_decay"] = 1e-5, 0.01
+    optimizer = make_optimizer(model.parameters(), config["training"], device)
+    # the same feature path as a training run: built on the device when it matches the host
+    builder = make_feature_builder(config, device)
+    host_rows = source.rows("train")[:CHUNK_ROWS]
+    t0 = time.perf_counter()
+    source.features(host_rows)
+    host_ms = (time.perf_counter() - t0) * 1000 * CHUNK_ROWS / max(len(host_rows), 1)
+    plain = SimpleNamespace(transform=lambda features, mode: features)
     use_amp = bool(config["training"].get("mixed_precision", True) and device.type == "cuda")
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
     if device.type == "cuda":
@@ -90,17 +109,15 @@ def time_config(path: Path, dataset: str, std: Path, variant: str | None, device
                               label_values=label_values)
     wait = compute = 0.0
     done = 0
-    iterator = iter(stream)
+    iterator = _batches(stream, plain, "none", device, builder)
     model.train()
     for index in range(steps + 3):  # 3 warm-up steps are not timed
         t0 = time.perf_counter()
         try:
-            features, labels = next(iterator)
+            inputs, targets, _ = next(iterator)
         except StopIteration:
             break
         t1 = time.perf_counter()
-        inputs = torch.from_numpy(features).to(device)
-        targets = torch.from_numpy(labels).to(device)
         with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=use_amp):
             output = _forward(model, inputs)
             loss = criterion(output.logits, targets) + 0.01 * output.balance_loss
@@ -108,8 +125,7 @@ def time_config(path: Path, dataset: str, std: Path, variant: str | None, device
         scaler.step(optimizer)
         scaler.update()
         optimizer.zero_grad(set_to_none=True)
-        if device.type == "cuda":
-            torch.cuda.synchronize()
+        wait_for_device(device)
         t2 = time.perf_counter()
         if index >= 3:
             wait += t1 - t0
@@ -120,13 +136,13 @@ def time_config(path: Path, dataset: str, std: Path, variant: str | None, device
     eval_rows = 0
     model.eval()
     t0 = time.perf_counter()
+    evaluation = CleanBatchStream(source, "validation", batch_size=eval_batch_size(config, device),
+                                  max_rows=8192, label_values=label_values)
     with torch.inference_mode():
-        for features, _ in CleanBatchStream(source, "validation", batch_size=512,
-                                            max_rows=8192, label_values=label_values):
-            _forward(model, torch.from_numpy(features).to(device))
-            eval_rows += len(features)
-    if device.type == "cuda":
-        torch.cuda.synchronize()
+        for inputs, _, labels in _batches(evaluation, plain, "none", device, builder):
+            _forward(model, inputs)
+            eval_rows += len(labels)
+    wait_for_device(device)
     eval_rate = eval_rows / max(time.perf_counter() - t0, 1e-9)
     step = (wait + compute) / max(done, 1)
     train_rows = len(source.rows("train"))
@@ -138,6 +154,8 @@ def time_config(path: Path, dataset: str, std: Path, variant: str | None, device
         "amp": use_amp,
         "step_ms_total": round(step * 1000, 1),
         "step_ms_waiting_for_data": round(wait / max(done, 1) * 1000, 1),
+        "features_built_on": "host" if builder is None else str(builder.work),
+        "host_ms_per_16384_pairs": round(host_ms),
         "peak_gpu_gb": None if peak is None else round(peak, 2),
         "eval_rows_per_s": round(eval_rate),
         "epoch_minutes_estimate": round(epoch_min, 1),

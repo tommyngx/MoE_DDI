@@ -10,6 +10,7 @@ probability array, which is ~62 MB for the 173,614-pair DDI2025 test set.
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 
 import numpy as np
@@ -24,9 +25,16 @@ from moeddi.core.config import (
 from moeddi.core.storage import standard_dir
 from moeddi.core.utils import select_device, set_seed
 from moeddi.data.clean_data import apply_clean_source
+from moeddi.data.device_features import make_feature_builder
 from moeddi.data.preprocessing import TrainStatistics
 from moeddi.models.networks import build_model
-from moeddi.training.engine import _forward, load_and_validate_schema, make_stream
+from moeddi.training.engine import (
+    _batches,
+    _forward,
+    eval_batch_size,
+    load_and_validate_schema,
+    make_stream,
+)
 
 
 def main() -> None:
@@ -41,13 +49,14 @@ def main() -> None:
     parser.add_argument("--stats-path")
     parser.add_argument("--split-manifest")
     parser.add_argument("--role", default="test", choices=["train", "validation", "test"])
-    parser.add_argument("--batch-size", type=int, default=512)
+    parser.add_argument("--batch-size", type=int,
+                        help="rows per batch (default 512; 2,048 on a GPU)")
     parser.add_argument("--max-rows", type=int)
     parser.add_argument("--device", default="auto", choices=["auto", "cpu", "mps", "cuda"])
     args = parser.parse_args()
 
     config = load_config(args.config)
-    config["data"]["batch_size"] = args.batch_size
+    config["data"]["batch_size"] = args.batch_size or 512
     if args.clean:
         apply_clean_source(config, args.clean, args.clean_dir, args.clean_variant)
     elif not args.data_dir:
@@ -89,24 +98,35 @@ def main() -> None:
         shuffle=False,
         seed=config["seed"],
         label_values=statistics.label_values,
+        batch_size=args.batch_size or eval_batch_size(config, device),
     )
-    probabilities: list[np.ndarray] = []
+    builder = make_feature_builder(config, device, statistics)
+    probabilities: list[torch.Tensor] = []
     labels_out: list[np.ndarray] = []
     normalization = config["preprocessing"].get("normalization", "standardize")
     with torch.inference_mode():
-        for features, labels in stream:
-            inputs = torch.from_numpy(statistics.transform(features, normalization)).to(device)
+        for inputs, _, labels in _batches(stream, statistics, normalization, device, builder):
             logits = _forward(model, inputs).logits
-            probabilities.append(torch.softmax(logits, dim=-1).cpu().numpy().astype(np.float16))
+            # float16 on the device (round to nearest even, as numpy's astype): no wait per batch
+            probabilities.append(torch.softmax(logits, dim=-1).to(torch.float16))
             labels_out.append(labels.astype(np.int16))
+        all_probabilities = torch.cat(probabilities, dim=0).cpu().numpy()
     out = Path(args.out).expanduser().resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(
-        out,
-        probabilities=np.concatenate(probabilities, axis=0),
-        labels=np.concatenate(labels_out, axis=0),
-        label_values=statistics.label_values,
-    )
+    # Written under another name and renamed: the compressed write takes seconds, and
+    # scripts/run_matrix.sh reads the presence of this file as "the run is finished".
+    temporary = out.with_name(f".{out.name}.tmp")
+    try:
+        with temporary.open("wb") as handle:
+            np.savez_compressed(
+                handle,
+                probabilities=all_probabilities,
+                labels=np.concatenate(labels_out, axis=0),
+                label_values=statistics.label_values,
+            )
+        os.replace(temporary, out)
+    finally:
+        temporary.unlink(missing_ok=True)
     print(f"saved {out} ({sum(len(x) for x in labels_out)} rows)")
 
 
