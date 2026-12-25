@@ -10,8 +10,8 @@ Where each part comes from (details: `results/data/hf_sources.json`):
   `python -m moeddi.build.hf_fetch --dest <store>/data --go` downloads the zip onto the store, checks its
   SHA-256 and unpacks with a per-file CRC check.
 - `raw/DDIMDL`, `raw/DDInter2`, `raw/TWOSIDES` (checksums in `raw/EXTERNAL_SHA256.txt`) and
-  `standard/`, `standard_pack/` are not on Hugging Face; these are the parts pushed to the store
-  with `scripts/sync_store.sh`.
+  `standard/`, `standard_pack/` are not on Hugging Face; they were uploaded to the store once, as
+  archives (one per dataset): see "What RDS holds" in `docs/STORAGE.md`.
 
 | raw/ folder | Source | Task / labels |
 |---|---|---|
