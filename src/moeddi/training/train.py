@@ -77,6 +77,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Initialize the hybrid MoE global path from one corrected T-DDI checkpoint",
     )
     parser.add_argument("--freeze-tddi-epochs", type=int)
+    parser.add_argument(
+        "--selection-metric",
+        choices=["accuracy", "macro_f1"],
+        help="validation metric that picks the checkpoint (replaces the config's; a benchmark "
+        "must use the same one for every model: scripts/run_matrix.sh passes macro_f1)",
+    )
     parser.add_argument("--tddi-backbone-lr-multiplier", type=float)
     parser.add_argument("--router-top-k", type=int, help="Top-K experts to select in MoE router")
     parser.add_argument("--seed", type=int)
@@ -127,6 +133,7 @@ def apply_overrides(config: dict, args: argparse.Namespace) -> dict:
         ("training", "pretrained_checkpoint"): args.pretrained_checkpoint,
         ("training", "tddi_pretrained_checkpoint"): args.tddi_pretrained_checkpoint,
         ("training", "freeze_tddi_epochs"): args.freeze_tddi_epochs,
+        ("training", "selection_metric"): args.selection_metric,
         (
             "training",
             "tddi_backbone_lr_multiplier",

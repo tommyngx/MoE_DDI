@@ -68,8 +68,8 @@ be epoch 0 (= T-DDI). Consequences to report honestly:
    CLEAN=DDI2025 STD=/content/std EPOCHS=<N> bash scripts/run_matrix.sh package1
    ```
    Finished runs are skipped, so this also resumes after a disconnect (a run counts as finished
-   when its `test_predictions.npz` exists; that file is written whole or not at all). `package1` = 8 configs
-   x 3 seeds. Checkpoints are deleted after predictions are saved (T-DDI and seed 2026 kept);
+   when its `test_predictions.npz` exists; that file is written whole or not at all). `package1` = 9 configs
+   x 3 seeds (every run picks its checkpoint by validation macro-F1: `SELECT=`). Checkpoints are deleted after predictions are saved (T-DDI and seed 2026 kept);
    set `PRUNE=0` to keep all (~0.4 GB each: weights only, no optimizer state).
 6. **Summarise**
    ```bash

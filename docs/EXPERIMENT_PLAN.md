@@ -19,9 +19,10 @@ of the same seed; no external weights are used).
 
 | Group | Configs | Question it answers |
 |---|---|---|
-| `package1` (8 configs, 24 runs per setting) | T-DDI; MoEDDI; dense, same total params; dense, same active params; random family; uniform router; dense router; no global path | Is MoEDDI better than a dense model of equal size, and is the gain from learned routing over named descriptor families, or just from extra capacity? |
+| `package1` (9 configs, 27 runs per setting) | T-DDI; MoEDDI; dense, same total params; dense, same active params; backbone only (T-DDI trained on with the hybrids' recipe, no new weight); random family; uniform router; dense router; no global path | Is MoEDDI better than T-DDI **beyond what the extra training gives** (backbone only), better than a dense model of equal size, and do the named families and the routing matter? |
 | `scaling` (6 configs incl. 2 T-DDI backbones, 18 runs) | MoEDDI and a matched dense at two smaller tiers (33M, 52M) | Is there a size where MoE stops paying off? (largest tier = `package1`) |
-| `looped` (6 configs, 18 runs) | looped K = 1, 2, 4, 8, untied, residual | Does looping help? **Unevaluated hypothesis.** |
+| `looped` (7 configs, 21 runs) | looped K = 1, 2, 4, 8, untied; with the T-DDI path: K = 4 and its K = 1 control | Does looping help, alone and inside the hybrid (K = 4 against K = 1, same weights)? **Unevaluated hypothesis.** |
+| `variants` (2 configs, 6 runs) | `moeddi_legacy` (family experts and a generalist, no T-DDI path, class-weighted focal loss), `moeddi_light` (shared trunk, dense routing) | Where do the earlier MoE designs stand on the clean tables? Each keeps its own recipe and trains from scratch: a reference, not a matched comparison. |
 
 Parameter counts (measured by `moeddi.analysis.measure_efficiency`, saved in `results/efficiency/efficiency_ddi2025.json`):
 
@@ -34,7 +35,38 @@ Parameter counts (measured by `moeddi.analysis.measure_efficiency`, saved in `re
 | MoEDDI tier m / dense m | 51.89M / 51.89M | 48.29M |
 | MoEDDI tier s / dense s | 33.32M / 33.31M | 31.10M |
 
+## What is compared with what (read before writing a claim)
+
+- **Every run picks its checkpoint by validation macro-F1** (`SELECT=macro_f1` in
+  `scripts/run_matrix.sh`, the baseline included). `tddi.yaml` alone says accuracy, as the
+  release did; a baseline picked by accuracy against hybrids picked by macro-F1 would hand the
+  hybrids a macro-F1 advantage that no architecture earned.
+- **"Better than T-DDI" is read against `backbone_only`, not against `tddi`.** A hybrid starts
+  from the trained T-DDI of its seed and trains again for as many epochs, with another recipe
+  (learning rate x 0.2 on the backbone, clipping, mixed precision), and epoch 0 (= T-DDI) is one
+  of the checkpoints it can pick, so on validation it cannot be worse than T-DDI. `backbone_only`
+  gets exactly that treatment and has no new weight: what a hybrid has over it is the gain of
+  the added branch.
+- **Routing**: MoEDDI against `moeddi_uniform_router` (same weights and paths, every expert
+  1/7) and `moeddi_dense_router`. **Named families**: against `moeddi_random_family`.
+- **`residual_mlp` is not a like-for-like dense MoEDDI.** Its residual reads the raw input
+  only; MoEDDI's residual also reads the backbone's last hidden layer (through
+  `tddi_projection`). A gain of MoEDDI over `residual_mlp` can come from that extra head on the
+  backbone. Claim "MoE beats dense" only if `moeddi_uniform_router` loses as well.
+- **The long tail is small in the test set.** Clean DDI2025, random split: 42 of the 178
+  classes have fewer than 20 training rows (438 rows, 0.1 % of training) and together 145 test
+  rows; 42 more have 20 to 100 (616 test rows); the other 94 hold 99.5 % of the data. Macro-F1
+  gives each class the same weight, so almost half of it rests on 761 test rows. Report the
+  head / medium / tail columns of `moeddi.analysis.summarize_runs` and the intervals of
+  `moeddi.analysis.bootstrap_ci` (both use the training rows per class stored in
+  `test_predictions.npz`), over 3 seeds; a tail difference without an interval is not a result.
+
 ## Caveats to keep in mind (and in the paper)
+
+0. Not in any group: `tabtransformer.yaml` builds the same network as `tddi.yaml` (87.1M
+   parameters) with another recipe (learning rate 5e-5, 500 epochs, mixed precision), so it is
+   not another architecture; `bishop.yaml` passes its unit tests but one training step at full
+   size did not finish in 10 minutes on a laptop CPU, so time it on the GPU before queuing it.
 
 1. **Active parameters are analytical.** The code runs all 7 experts, so measured latency is
    dense-compute latency. Do not report a sparse speed-up until a sparse path exists.

@@ -605,13 +605,15 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
         residual_parameters = [
             parameter for parameter in model.parameters() if id(parameter) not in tddi_parameter_ids
         ]
-        optimizer_parameters = [
+        groups = [
             {"params": residual_parameters},
             {
                 "params": tddi_parameters,
                 "lr": training_config["learning_rate"] * backbone_lr_multiplier,
             },
         ]
+        # the control without a residual branch (backbone_only) has the second group only
+        optimizer_parameters = [group for group in groups if group["params"]]
     optimizer = make_optimizer(optimizer_parameters, training_config, device)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimizer,
@@ -645,6 +647,11 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
         freeze_tddi_epochs = int(training_config.get("freeze_tddi_epochs", 0))
         if freeze_tddi_epochs > 0:
             model.set_tddi_trainable(False)
+            if not any(parameter.requires_grad for parameter in model.parameters()):
+                raise ValueError(
+                    "freeze_tddi_epochs > 0 leaves nothing to train: this model has only the "
+                    "T-DDI path (set training.freeze_tddi_epochs: 0)"
+                )
     plot_class_distribution(
         statistics.class_counts,
         statistics.label_values,

@@ -1,0 +1,8 @@
+# Control for looped_k4_residual: the same hybrid with ONE pass of the block. Without it a gain
+# of looped_k4_residual could not be put down to the looping (unevaluated hypothesis).
+extends: looped_k4_residual.yaml
+run_name: looped_k1_residual
+model:
+  loops: 1
+training:
+  run_dir: results/runs/looped_k1_residual

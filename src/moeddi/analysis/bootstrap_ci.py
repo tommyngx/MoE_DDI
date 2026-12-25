@@ -5,6 +5,10 @@ set (same rows, same order) and resamples test pairs with replacement. Reports
 the difference in accuracy, macro-F1 and low-support macro-F1 (classes with
 fewer than ``--low-support`` test examples) with a 95 % percentile interval and
 the fraction of resamples where the second model is not better.
+
+Dumps that carry ``train_counts`` also get macro-F1 over the head, medium and tail classes
+(more than ``--many``, ``--few`` to ``--many``, fewer than ``--few`` TRAINING rows): the
+long-tail question is asked on the tail group, with its own interval.
 """
 
 from __future__ import annotations
@@ -32,23 +36,42 @@ def per_class_f1(confusion: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return f1, support
 
 
+def support_groups(
+    train_counts: np.ndarray, few: int = 20, many: int = 100
+) -> dict[str, np.ndarray]:
+    """Classes by their number of TRAINING rows: head (> many), medium, tail (< few).
+
+    20 and 100 are the usual long-tail cut points (few-, medium- and many-shot)."""
+    counts = np.asarray(train_counts)
+    return {
+        "head": counts > many,
+        "medium": (counts >= few) & (counts <= many),
+        "tail": counts < few,
+    }
+
+
 def summarize(
     labels: np.ndarray,
     predictions: np.ndarray,
     num_classes: int,
     low_support_mask: np.ndarray,
+    groups: dict[str, np.ndarray] | None = None,
 ) -> dict[str, float]:
     confusion = confusion_counts(labels, predictions, num_classes)
     f1, support = per_class_f1(confusion)
     present = support > 0
     low = low_support_mask & present
-    return {
+    result = {
         "accuracy": float((labels == predictions).mean()),
         # Macro-F1 over classes present in this (re)sample, as sklearn does by default
         # for labels that occur in y_true.
         "macro_f1": float(f1[present].mean()),
         "low_support_macro_f1": float(f1[low].mean()) if low.any() else float("nan"),
     }
+    for name, mask in (groups or {}).items():
+        chosen = mask & present
+        result[f"macro_f1_{name}"] = float(f1[chosen].mean()) if chosen.any() else float("nan")
+    return result
 
 
 def paired_bootstrap(
@@ -60,6 +83,7 @@ def paired_bootstrap(
     resamples: int = 1000,
     low_support: int = 50,
     seed: int = 2026,
+    groups: dict[str, np.ndarray] | None = None,
 ) -> dict:
     if not (len(labels) == len(predictions_a) == len(predictions_b)):
         raise ValueError("Prediction dumps must cover the same rows in the same order")
@@ -67,13 +91,13 @@ def paired_bootstrap(
     # The low-support class set is fixed from the full test set, not re-derived per resample.
     low_mask = (support > 0) & (support < low_support)
     rng = np.random.default_rng(seed)
-    point_a = summarize(labels, predictions_a, num_classes, low_mask)
-    point_b = summarize(labels, predictions_b, num_classes, low_mask)
+    point_a = summarize(labels, predictions_a, num_classes, low_mask, groups)
+    point_b = summarize(labels, predictions_b, num_classes, low_mask, groups)
     differences: dict[str, list[float]] = {key: [] for key in point_a}
     for _ in range(resamples):
         index = rng.integers(0, len(labels), size=len(labels))
-        sample_a = summarize(labels[index], predictions_a[index], num_classes, low_mask)
-        sample_b = summarize(labels[index], predictions_b[index], num_classes, low_mask)
+        sample_a = summarize(labels[index], predictions_a[index], num_classes, low_mask, groups)
+        sample_b = summarize(labels[index], predictions_b[index], num_classes, low_mask, groups)
         for key in differences:
             differences[key].append(sample_b[key] - sample_a[key])
     result: dict = {
@@ -81,6 +105,14 @@ def paired_bootstrap(
         "resamples": resamples,
         "low_support_threshold": low_support,
         "num_low_support_classes": int(low_mask.sum()),
+        # classes of each training-size group that have test rows, and those test rows
+        "groups": {
+            name: {
+                "classes": int((mask & (support > 0)).sum()),
+                "test_rows": int(support[mask].sum()),
+            }
+            for name, mask in (groups or {}).items()
+        },
         "model_a": point_a,
         "model_b": point_b,
         "difference_b_minus_a": {},
@@ -109,6 +141,8 @@ def main() -> None:
     parser.add_argument("--resamples", type=int, default=1000)
     parser.add_argument("--low-support", type=int, default=50)
     parser.add_argument("--seed", type=int, default=2026)
+    parser.add_argument("--few", type=int, default=20, help="tail: fewer training rows")
+    parser.add_argument("--many", type=int, default=100, help="head: more training rows")
     args = parser.parse_args()
     dump_a = np.load(args.a)
     dump_b = np.load(args.b)
@@ -123,6 +157,11 @@ def main() -> None:
         resamples=args.resamples,
         low_support=args.low_support,
         seed=args.seed,
+        groups=(
+            support_groups(dump_a["train_counts"], args.few, args.many)
+            if "train_counts" in dump_a.files
+            else None
+        ),
     )
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(result, indent=2), encoding="utf-8")
