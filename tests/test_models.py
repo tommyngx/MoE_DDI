@@ -1,5 +1,6 @@
 import copy
 
+import pytest
 import torch
 
 from moeddi.models.networks import (
@@ -194,3 +195,22 @@ def test_residual_mlp_control_starts_from_exact_global_predictions_and_trains():
     control.train()
     control(inputs).logits.mean().backward()
     assert control.residual[1].weight.grad is not None
+
+
+def test_backbone_only_control_is_the_tddi_path_and_nothing_else():
+    torch.manual_seed(6)
+    baseline = TDDINumericalMLP(12, 5, hidden_multipliers=[2, 2]).eval()
+    control = ResidualMLPDDI(12, 5, hidden_dim=0).eval()
+    control.load_tddi_state_dict(baseline.state_dict())
+    inputs = torch.randn(4, 12)
+    output = control(inputs)
+    assert torch.equal(output.logits, baseline(inputs))
+    # one set of logits: the engine adds no auxiliary term for this control
+    assert output.auxiliary_logits is None and output.global_logits is None
+    assert count_parameters(control)["total"] == count_parameters(baseline)["total"]
+    assert {id(p) for p in control.parameters()} == {id(p) for p in control.tddi_parameters()}
+    control.train()
+    control(inputs).logits.mean().backward()
+    assert control.tddi_classifier.weight.grad is not None
+    with pytest.raises(ValueError, match="hidden_dim"):
+        ResidualMLPDDI(12, 5, hidden_dim=-1)

@@ -123,6 +123,8 @@ def main() -> None:
                 probabilities=all_probabilities,
                 labels=np.concatenate(labels_out, axis=0),
                 label_values=statistics.label_values,
+                # training rows per class: the head / medium / tail groups of the summary
+                train_counts=np.asarray(statistics.class_counts, dtype=np.int64),
             )
         os.replace(temporary, out)
     finally:

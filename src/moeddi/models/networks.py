@@ -539,6 +539,10 @@ class ResidualMLPDDI(nn.Module):
     Same logit-sum structure as the MoEDDI hybrid, but the residual branch has no
     families and no router. ``hidden_dim`` is chosen to match MoEDDI's extra
     parameters (about 10.9M for the DDI2025 profile: ~2,750).
+
+    ``hidden_dim=0`` leaves the residual branch out (control ``backbone_only``): the T-DDI
+    path alone, trained on with the hybrids' recipe from the same warm start. It shows what
+    the extra epochs and the recipe give without a single new weight.
     """
 
     def __init__(
@@ -560,16 +564,20 @@ class ResidualMLPDDI(nn.Module):
             previous = hidden
         self.tddi_backbone = nn.Sequential(*layers)
         self.tddi_classifier = nn.Linear(previous, num_classes)
-        self.residual = nn.Sequential(
-            nn.LayerNorm(num_features),
-            nn.Linear(num_features, hidden_dim),
-            nn.GELU(),
-            nn.Dropout(dropout),
-            nn.Linear(hidden_dim, num_classes),
-        )
-        if zero_init_residual:
-            nn.init.zeros_(self.residual[-1].weight)
-            nn.init.zeros_(self.residual[-1].bias)
+        if hidden_dim < 0:
+            raise ValueError("hidden_dim must be zero (no residual branch) or positive")
+        self.residual = None
+        if hidden_dim > 0:
+            self.residual = nn.Sequential(
+                nn.LayerNorm(num_features),
+                nn.Linear(num_features, hidden_dim),
+                nn.GELU(),
+                nn.Dropout(dropout),
+                nn.Linear(hidden_dim, num_classes),
+            )
+            if zero_init_residual:
+                nn.init.zeros_(self.residual[-1].weight)
+                nn.init.zeros_(self.residual[-1].bias)
 
     load_tddi_state_dict = MoEDDI.load_tddi_state_dict
     set_tddi_trainable = MoEDDI.set_tddi_trainable
@@ -577,13 +585,21 @@ class ResidualMLPDDI(nn.Module):
 
     def forward(self, inputs: torch.Tensor) -> ModelOutput:
         global_logits = self.tddi_classifier(self.tddi_backbone(inputs))
-        residual_logits = self.residual(inputs)
         zero = global_logits.new_zeros(())
+        no_router = global_logits.new_zeros((inputs.shape[0], 0))
+        if self.residual is None:  # one set of logits: no auxiliary terms
+            return ModelOutput(
+                logits=global_logits,
+                balance_loss=zero,
+                router_z_loss=zero,
+                router_probabilities=no_router,
+            )
+        residual_logits = self.residual(inputs)
         return ModelOutput(
             logits=global_logits + residual_logits,
             balance_loss=zero,
             router_z_loss=zero,
-            router_probabilities=global_logits.new_zeros((inputs.shape[0], 0)),
+            router_probabilities=no_router,
             auxiliary_logits=residual_logits,
             global_logits=global_logits,
         )

@@ -183,3 +183,46 @@ def test_predictions_are_dumped_whole_or_not_at_all(tables, tmp_path, monkeypatc
                           np.concatenate([p for p, _ in expected]).astype(np.float16))
     assert np.array_equal(dumped["labels"], np.concatenate([y for _, y in expected]))
     assert dumped["probabilities"].dtype == np.float16 and len(dumped["labels"]) == 125
+
+
+def test_backbone_only_control_starts_as_its_tddi_and_trains_one_group(tables, tmp_path):
+    parent = engine.train(_config(tables, tmp_path / "tddi"))
+    parent_validation = torch.load(parent, weights_only=False)["validation"]
+    config = load_config("backbone_only")
+    apply_clean_source(config, DATASET, tables, None)
+    config["model"]["tddi_hidden_multipliers"] = [1]
+    config["data"]["batch_size"] = 32
+    config["training"].update({"epochs": 2, "device": "cpu", "run_dir": str(tmp_path / "more"),
+                               "tddi_pretrained_checkpoint": str(parent)})
+    best = engine.train(config)
+    history = _history(tmp_path / "more")
+    assert [record["epoch"] for record in history] == [0, 1, 2]
+    # epoch 0 is the imported T-DDI, number for number
+    for key in ("accuracy", "macro_f1", "loss"):
+        assert history[0]["validation"][key] == parent_validation[key]
+    assert history[1]["learning_rate_2nd"] is None  # one group: the T-DDI path at lr x 0.2
+    assert history[1]["learning_rate"] == pytest.approx(config["training"]["learning_rate"] * 0.2)
+    assert history[1]["train_moe_auxiliary_loss"] == 0.0
+    state = torch.load(best, weights_only=False)["model_state"]
+    assert all(name.startswith(("tddi_backbone.", "tddi_classifier.")) for name in state)
+    config["training"].update({"freeze_tddi_epochs": 2, "run_dir": str(tmp_path / "frozen")})
+    with pytest.raises(ValueError, match="nothing to train"):
+        engine.train(config)
+
+
+def test_selection_metric_can_be_set_for_a_whole_benchmark(tables, tmp_path, monkeypatch):
+    import sys
+
+    import yaml
+
+    from moeddi.training import train as train_cli
+
+    assert load_config("tddi")["training"]["selection_metric"] == "accuracy"  # the release
+    run_dir = tmp_path / "picked"
+    monkeypatch.setattr(sys, "argv", ["train", "--config", "tddi", "--clean", DATASET,
+                                      "--clean-dir", str(tables), "--run-dir", str(run_dir),
+                                      "--epochs", "1", "--device", "cpu", "--max-steps-per-epoch",
+                                      "2", "--selection-metric", "macro_f1"])
+    train_cli.main()
+    resolved = yaml.safe_load((run_dir / f"info_{DATASET}" / "resolved_config.yaml").read_text())
+    assert resolved["training"]["selection_metric"] == "macro_f1"

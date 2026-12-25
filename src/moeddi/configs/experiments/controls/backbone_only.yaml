@@ -1,0 +1,13 @@
+# Control: the T-DDI path alone, trained on with the hybrids' recipe (same warm start, epochs,
+# learning-rate multiplier, clipping and mixed precision), and no new weight. A hybrid that
+# does not beat this one has gained from the extra training, not from its added branch.
+extends: ../../models/residual_mlp.yaml
+run_name: backbone_only
+model:
+  hidden_dim: 0
+loss:
+  moe_auxiliary_weight: 0.0
+  global_auxiliary_weight: 0.0
+training:
+  freeze_tddi_epochs: 0
+  run_dir: results/runs/backbone_only
