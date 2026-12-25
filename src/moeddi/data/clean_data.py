@@ -10,6 +10,7 @@ make_variant_splits.py; a variant replaces the `split` column of the clean table
 
 from __future__ import annotations
 
+import functools
 import json
 import queue
 import threading
@@ -110,9 +111,33 @@ def clean_schema(config: dict) -> DatasetSchema:
     )
 
 
+def _file_stamp(path: Path) -> tuple[int, int]:
+    stat = path.stat()
+    return stat.st_mtime_ns, stat.st_size
+
+
+@functools.lru_cache(maxsize=4)
+def _cached_source(
+    std: str, dataset: str, variant: str | None, stamp: tuple[tuple[int, int], ...]
+) -> CleanSource:
+    """One CleanSource per tables folder and split variant. `stamp` is only the cache key:
+    it changes when a table file changes, so a rewritten file is read again."""
+    return load_clean_source(Path(std), dataset, variant)
+
+
 def source_from_config(config: dict) -> CleanSource:
+    """The config's tables, read once per process (every epoch makes new streams)."""
     data = config["data"]
-    return load_clean_source(clean_root(config), data["clean_dataset"], data.get("clean_variant"))
+    std = clean_root(config)
+    dataset, variant = data["clean_dataset"], data.get("clean_variant")
+    files = [
+        std / "clean" / f"pairs_{dataset}.parquet",
+        std / "drug_descriptors.parquet",
+        std / "feature_names.txt",
+    ]
+    if variant:
+        files.append(variant_path(std, dataset, variant))
+    return _cached_source(str(std), dataset, variant, tuple(_file_stamp(path) for path in files))
 
 
 def discover_clean_labels(source: CleanSource) -> np.ndarray:
@@ -141,17 +166,23 @@ class CleanBatchStream:
         self.seed = seed
         self.label_values = label_values
 
-    def _chunks(self) -> Iterator[tuple[np.ndarray, np.ndarray]]:
+    def _selected_rows(self) -> np.ndarray:
         rows = self.source.rows(self.role)
         if self.shuffle:
             rows = np.random.default_rng(self.seed).permutation(rows)
         if self.max_rows is not None:
             rows = rows[: self.max_rows]
+        return rows
+
+    def _chunk_labels(self, chunk: np.ndarray) -> np.ndarray:
+        raw = self.source.labels[chunk]
+        return encode_labels(raw, self.label_values) if self.label_values is not None else raw
+
+    def _chunks(self) -> Iterator[tuple[np.ndarray, np.ndarray]]:
+        rows = self._selected_rows()
         for start in range(0, len(rows), CHUNK_ROWS):
             chunk = rows[start : start + CHUNK_ROWS]
-            raw = self.source.labels[chunk]
-            labels = encode_labels(raw, self.label_values) if self.label_values is not None else raw
-            yield self.source.features(chunk), labels
+            yield self.source.features(chunk), self._chunk_labels(chunk)
 
     def _prefetched(self, depth: int = 2) -> Iterator[tuple[np.ndarray, np.ndarray]]:
         """Build the next chunk of features on a worker thread while the GPU trains."""
@@ -192,6 +223,24 @@ class CleanBatchStream:
             for lo in range(0, len(labels), self.batch_size):
                 hi = lo + self.batch_size
                 yield np.ascontiguousarray(features[lo:hi]), np.ascontiguousarray(labels[lo:hi])
+
+    def device_batches(self, builder) -> Iterator[tuple]:
+        """The same batches as `__iter__`, in the same order and with the same boundaries, but
+        as (features, targets, labels): float32 and int64 tensors on the builder's device made
+        there (see device_features.DeviceFeatures) and the labels as numpy. Per chunk only the
+        pair indices and labels travel to the device; no feature is built on the CPU."""
+        import torch
+
+        rows = self._selected_rows()
+        for start in range(0, len(rows), CHUNK_ROWS):
+            chunk = rows[start : start + CHUNK_ROWS]
+            labels = self._chunk_labels(chunk)
+            ia = torch.from_numpy(self.source.ia[chunk]).to(builder.work)
+            ib = torch.from_numpy(self.source.ib[chunk]).to(builder.work)
+            targets = torch.from_numpy(labels).to(builder.device)
+            for lo in range(0, len(chunk), self.batch_size):
+                hi = lo + self.batch_size
+                yield builder(ia[lo:hi], ib[lo:hi]), targets[lo:hi], labels[lo:hi]
 
 
 def apply_clean_source(

@@ -34,6 +34,7 @@ from moeddi.data.clean_data import (
     is_clean,
     source_from_config,
 )
+from moeddi.data.device_features import make_feature_builder
 from moeddi.data.preprocessing import (
     TrainStatistics,
     compute_train_statistics,
@@ -78,12 +79,13 @@ def make_stream(
     shuffle: bool,
     seed: int,
     label_values: np.ndarray | None = None,
+    batch_size: int | None = None,
 ) -> CsvBatchStream | CleanBatchStream:
     if is_clean(config):
         return CleanBatchStream(
             source_from_config(config),
             role,
-            batch_size=config["data"]["batch_size"],
+            batch_size=batch_size or config["data"]["batch_size"],
             max_rows=max_rows,
             shuffle=shuffle,
             seed=seed,
@@ -101,7 +103,7 @@ def make_stream(
         paths,
         schema,
         num_classes=config["data"]["num_classes"],
-        batch_size=config["data"]["batch_size"],
+        batch_size=batch_size or config["data"]["batch_size"],
         block_size_mb=config["data"]["block_size_mb"],
         max_rows=max_rows,
         shuffle=shuffle,
@@ -187,6 +189,78 @@ def prepare_statistics(config: dict, schema: DatasetSchema, *, force: bool = Fal
     return dataset_stats_path
 
 
+def _batches(
+    stream,
+    statistics: TrainStatistics,
+    normalization: str,
+    device: torch.device,
+    builder=None,
+):
+    """(inputs, targets, labels) of every batch: tensors on `device` and the labels as numpy.
+
+    A clean-table stream with a device builder makes the features on the device (nothing is
+    built or copied on the CPU); every other stream converts its numpy batches as before."""
+    if builder is not None and hasattr(stream, "device_batches"):
+        yield from stream.device_batches(builder)
+        return
+    for features, labels in stream:
+        transformed = statistics.transform(features, normalization)
+        yield torch.from_numpy(transformed).to(device), torch.from_numpy(labels).to(device), labels
+
+
+def eval_batch_size(config: dict, device: torch.device) -> int:
+    """Rows per batch of a validation or test pass (no gradients, so a big batch is fine; on a
+    GPU a pass over 160,000 rows then needs about 80 batches instead of 640)."""
+    configured = config["evaluation"].get("batch_size")
+    if configured:
+        return int(configured)
+    base = int(config["data"]["batch_size"])
+    return max(base, 2048) if device.type == "cuda" else base
+
+
+class _Sums:
+    """Running float64 sums of per-batch scalars. They stay on the device, so a step does not
+    wait for the GPU to read a loss; `totals()` reads them once. The values added are the
+    same as before (`float(value.item()) * weight` summed in Python), so the totals are too.
+    Apple GPUs have no float64: there each value is read as it was."""
+
+    def __init__(self, names, device: torch.device) -> None:
+        self.on_device = device.type != "mps"
+        self.values = {
+            name: torch.zeros((), dtype=torch.float64, device=device) if self.on_device else 0.0
+            for name in names
+        }
+
+    def add(self, name: str, value: torch.Tensor, weight: int | None = None) -> None:
+        if self.on_device:
+            value = value.detach().double()
+            self.values[name] += value if weight is None else value * weight
+        else:
+            number = float(value.item())
+            self.values[name] += number if weight is None else number * weight
+
+    def totals(self) -> dict[str, float]:
+        return {name: float(value) for name, value in self.values.items()}
+
+
+def make_optimizer(parameters, training_config: dict, device: torch.device) -> torch.optim.AdamW:
+    """AdamW; on CUDA the fused kernel (one pass over the weights instead of about ten, and no
+    inf-check wait under mixed precision). `training.fused_optimizer: false` turns it off."""
+    options = {
+        "lr": training_config["learning_rate"],
+        "weight_decay": training_config["weight_decay"],
+    }
+    if not isinstance(parameters, (list, tuple)):
+        parameters = list(parameters)  # a generator is used up by the first attempt
+    setting = str(training_config.get("fused_optimizer", "auto")).lower()
+    if device.type == "cuda" and setting not in ("0", "off", "false", "no"):
+        try:
+            return torch.optim.AdamW(parameters, fused=True, **options)
+        except (RuntimeError, TypeError, ValueError) as error:
+            print(f"[train] fused AdamW unavailable ({error}); using the default.", flush=True)
+    return torch.optim.AdamW(parameters, **options)
+
+
 def _forward(model: nn.Module, inputs: torch.Tensor) -> ModelOutput:
     raw_output = model(inputs)
     if isinstance(raw_output, ModelOutput):
@@ -211,6 +285,7 @@ def evaluate_model(
     config: dict,
     *,
     criterion: nn.Module | None = None,
+    builder=None,
 ) -> tuple[dict, list[dict], np.ndarray]:
     aggregate, per_class, confusion, _, _ = evaluate_models(
         [model],
@@ -220,6 +295,7 @@ def evaluate_model(
         config,
         criterion=criterion,
         collect_embeddings=False,
+        builder=builder,
     )
     return aggregate, per_class, confusion
 
@@ -237,6 +313,7 @@ def evaluate_models(
     *,
     criterion: nn.Module | None = None,
     collect_embeddings: bool = False,
+    builder=None,
 ) -> tuple[dict, list[dict], np.ndarray, np.ndarray, np.ndarray]:
     if not models:
         raise ValueError("At least one model is required for evaluation")
@@ -247,15 +324,8 @@ def evaluate_models(
         top_k=config["evaluation"].get("top_k", [1, 3, 5]),
         calibration_bins=config["evaluation"].get("calibration_bins", 15),
     )
-    total_loss = 0.0
     total_samples = 0
-    router_sum: np.ndarray | None = None
-    uncertainty_sums = {
-        "entropy": 0.0,
-        "variance": 0.0,
-        "mutual_information": 0.0,
-        "confidence": 0.0,
-    }
+    router_sum: torch.Tensor | None = None
     thresholds = config["evaluation"].get("confidence_thresholds")
     stratum_metrics = None
     if thresholds:
@@ -277,15 +347,11 @@ def evaluate_models(
     embedding_counts: dict[int, int] = {}
     embedding_classes = set(np.argsort(statistics.class_counts)[::-1][:10].astype(int).tolist())
     embedding_limit = int(config["evaluation"].get("tsne_max_samples_per_class", 300))
+    normalization = config["preprocessing"].get("normalization", "standardize")
 
     with torch.inference_mode():
-        for features, labels in stream:
-            transformed = statistics.transform(
-                features,
-                config["preprocessing"].get("normalization", "standardize"),
-            )
-            inputs = torch.from_numpy(transformed).to(device)
-            targets = torch.from_numpy(labels).to(device)
+        sums = _Sums(("loss", "entropy", "variance", "mutual_information", "confidence"), device)
+        for inputs, targets, labels in _batches(stream, statistics, normalization, device, builder):
             if collect_embeddings and embedding_limit > 0:
                 for class_id in embedding_classes:
                     remaining = embedding_limit - embedding_counts.get(class_id, 0)
@@ -293,7 +359,8 @@ def evaluate_models(
                         continue
                     class_rows = np.flatnonzero(labels == class_id)[:remaining]
                     if class_rows.size:
-                        collected_embeddings.append(transformed[class_rows].copy())
+                        rows = torch.from_numpy(class_rows).to(device)
+                        collected_embeddings.append(inputs[rows].cpu().numpy())
                         collected_labels.append(labels[class_rows].copy())
                         embedding_counts[class_id] = embedding_counts.get(class_id, 0) + len(
                             class_rows
@@ -304,11 +371,12 @@ def evaluate_models(
                 dim=0,
             )
             probabilities = member_probabilities.mean(dim=0)
-            metrics.update_probabilities(probabilities, targets)
+            summary = metrics.summarize(probabilities)
+            metrics.update_probabilities(probabilities, targets, summary=summary)
             if criterion is not None:
                 # log(p) is a valid logits representation because softmax(log(p)) == p.
                 loss = criterion(probabilities.clamp_min(1e-8).log(), targets)
-                total_loss += float(loss.item()) * len(labels)
+                sums.add("loss", loss, len(labels))
             total_samples += len(labels)
             router_outputs = [
                 output.router_probabilities
@@ -316,28 +384,35 @@ def evaluate_models(
                 if output.router_probabilities.shape[1]
             ]
             if router_outputs:
-                values = torch.stack(router_outputs).mean(dim=0).sum(dim=0).cpu().numpy()
+                values = torch.stack(router_outputs).mean(dim=0).sum(dim=0)
                 router_sum = values if router_sum is None else router_sum + values
 
             predictive_entropy = _entropy(probabilities)
             member_entropy = _entropy(member_probabilities)
-            variance = member_probabilities.var(dim=0, unbiased=False).mean(dim=-1)
+            if len(models) == 1:  # one member never differs from its own mean: exactly 0
+                variance = probabilities.new_zeros(probabilities.shape[0])
+            else:
+                variance = member_probabilities.var(dim=0, unbiased=False).mean(dim=-1)
             mutual_information = predictive_entropy - member_entropy.mean(dim=0)
             confidence = 1.0 - predictive_entropy / np.log(probabilities.shape[1])
-            uncertainty_sums["entropy"] += float(predictive_entropy.sum().item())
-            uncertainty_sums["variance"] += float(variance.sum().item())
-            uncertainty_sums["mutual_information"] += float(mutual_information.sum().item())
-            uncertainty_sums["confidence"] += float(confidence.sum().item())
+            sums.add("entropy", predictive_entropy.sum())
+            sums.add("variance", variance.sum())
+            sums.add("mutual_information", mutual_information.sum())
+            sums.add("confidence", confidence.sum())
 
             if stratum_metrics is not None:
                 high = confidence >= float(thresholds["high"])
                 low = confidence < float(thresholds["low"])
                 masks = {"high": high, "medium": ~(high | low), "low": low}
                 for name, mask in masks.items():
-                    if mask.any():
-                        stratum_metrics[name].update_probabilities(
-                            probabilities[mask], targets[mask]
-                        )
+                    stratum_metrics[name].update_probabilities(
+                        probabilities, targets, mask=mask, summary=summary
+                    )
+        totals = sums.totals()  # the one wait for the device of the whole pass
+        router_values = None if router_sum is None else router_sum.cpu().numpy()
+    total_loss = totals["loss"]
+    uncertainty_sums = {name: totals[name] for name in
+                        ("entropy", "variance", "mutual_information", "confidence")}
 
     aggregate, per_class = metrics.compute()
     aggregate["ensemble_size"] = len(models)
@@ -347,8 +422,8 @@ def evaluate_models(
         aggregate.update(
             {f"mean_{name}": value / total_samples for name, value in uncertainty_sums.items()}
         )
-    if router_sum is not None and total_samples:
-        aggregate["mean_router_probability"] = (router_sum / total_samples).tolist()
+    if router_values is not None and total_samples:
+        aggregate["mean_router_probability"] = (router_values / total_samples).tolist()
         aggregate["router_family_names"] = list(getattr(models[0], "family_names", ()))
     if stratum_metrics is not None:
         aggregate["confidence_thresholds"] = {
@@ -537,17 +612,17 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
                 "lr": training_config["learning_rate"] * backbone_lr_multiplier,
             },
         ]
-    optimizer = torch.optim.AdamW(
-        optimizer_parameters,
-        lr=training_config["learning_rate"],
-        weight_decay=training_config["weight_decay"],
-    )
+    optimizer = make_optimizer(optimizer_parameters, training_config, device)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimizer,
         T_max=(training_config.get("cosine_t_max") or max(1, training_config["epochs"])),
     )
     use_scaler = bool(training_config.get("mixed_precision", True) and device.type == "cuda")
     scaler = torch.amp.GradScaler("cuda", enabled=use_scaler)
+    builder = make_feature_builder(config, device, statistics)
+    normalization = config["preprocessing"].get("normalization", "standardize")
+    evaluation_batch = eval_batch_size(config, device)
+    plot_every = max(1, int(training_config.get("plot_every_epochs", 5)))
     dataset_tag = resolve_dataset_tag(config)
     run_dir = resolve_run_dir(config)
     info_dir = run_dir / f"info_{dataset_tag}"
@@ -605,6 +680,9 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
     best_path = run_dir / f"best_{dataset_tag}.pt"
     accumulation = training_config.get("gradient_accumulation_steps", 1)
     max_steps = training_config.get("max_steps_per_epoch")
+    # Nothing reads the optimizer back (a run cannot resume), and Adam's two moment buffers
+    # make a checkpoint three times as large as the weights.
+    save_optimizer_state = bool(training_config.get("save_optimizer_state", False))
     started = time.time()
 
     # A zero-initialized MoE residual makes the imported T-DDI prediction an
@@ -620,6 +698,7 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
             shuffle=False,
             seed=config["seed"],
             label_values=statistics.label_values,
+            batch_size=evaluation_batch,
         )
         initial_validation, _, _ = evaluate_model(
             model,
@@ -628,6 +707,7 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
             device,
             config,
             criterion=criterion,
+            builder=builder,
         )
         initial_record = {
             "epoch": 0,
@@ -652,7 +732,6 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
             "epoch": 0,
             "stage": "tddi_initialization",
             "model_state": model.state_dict(),
-            "optimizer_state": optimizer.state_dict(),
             "schema_fingerprint": schema.fingerprint,
             "label_values": statistics.label_values,
             "config": config,
@@ -660,6 +739,8 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
             "pretrained_checkpoint": None,
             "tddi_pretrained_checkpoint": str(tddi_pretrained_path),
         }
+        if save_optimizer_state:
+            initial_checkpoint["optimizer_state"] = optimizer.state_dict()
         best_value = float(initial_validation[training_config["selection_metric"]])
         _save_checkpoint(best_path, initial_checkpoint)
         print(
@@ -685,22 +766,13 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
             label_values=statistics.label_values,
         )
         optimizer.zero_grad(set_to_none=True)
-        running = {
-            "classification": 0.0,
-            "moe_auxiliary": 0.0,
-            "global_auxiliary": 0.0,
-            "balance": 0.0,
-            "router_z": 0.0,
-        }
+        running = _Sums(
+            ("classification", "moe_auxiliary", "global_auxiliary", "balance", "router_z"), device
+        )
         samples = 0
         steps = 0
-        for steps, (features, labels) in enumerate(stream, start=1):
-            transformed = statistics.transform(
-                features,
-                config["preprocessing"].get("normalization", "standardize"),
-            )
-            inputs = torch.from_numpy(transformed).to(device)
-            targets = torch.from_numpy(labels).to(device)
+        batches = _batches(stream, statistics, normalization, device, builder)
+        for steps, (inputs, targets, labels) in enumerate(batches, start=1):
             with torch.autocast(
                 device_type=device.type,
                 dtype=torch.float16,
@@ -742,11 +814,11 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
                 optimizer.zero_grad(set_to_none=True)
             batch_size = len(labels)
             samples += batch_size
-            running["classification"] += float(classification_loss.item()) * batch_size
-            running["moe_auxiliary"] += float(moe_auxiliary_loss.item()) * batch_size
-            running["global_auxiliary"] += float(global_auxiliary_loss.item()) * batch_size
-            running["balance"] += float(output.balance_loss.item()) * batch_size
-            running["router_z"] += float(output.router_z_loss.item()) * batch_size
+            running.add("classification", classification_loss, batch_size)
+            running.add("moe_auxiliary", moe_auxiliary_loss, batch_size)
+            running.add("global_auxiliary", global_auxiliary_loss, batch_size)
+            running.add("balance", output.balance_loss, batch_size)
+            running.add("router_z", output.router_z_loss, batch_size)
             if max_steps is not None and steps >= max_steps:
                 break
 
@@ -761,6 +833,7 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
             optimizer.zero_grad(set_to_none=True)
         if samples == 0:
             raise RuntimeError("Training stream produced no samples")
+        epoch_losses = running.totals()  # the one wait for the device of the training pass
 
         validation_stream = make_stream(
             config,
@@ -770,6 +843,7 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
             shuffle=False,
             seed=config["seed"],
             label_values=statistics.label_values,
+            batch_size=evaluation_batch,
         )
         validation, _, _ = evaluate_model(
             model,
@@ -778,6 +852,7 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
             device,
             config,
             criterion=criterion,
+            builder=builder,
         )
         epoch_record = {
             "epoch": epoch + 1,
@@ -787,23 +862,16 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
                 optimizer.param_groups[1]["lr"] if len(optimizer.param_groups) > 1 else None
             ),
             "train_samples": samples,
-            "train_classification_loss": running["classification"] / samples,
-            "train_moe_auxiliary_loss": running["moe_auxiliary"] / samples,
-            "train_global_auxiliary_loss": running["global_auxiliary"] / samples,
-            "train_balance_loss": running["balance"] / samples,
-            "train_router_z_loss": running["router_z"] / samples,
+            "train_classification_loss": epoch_losses["classification"] / samples,
+            "train_moe_auxiliary_loss": epoch_losses["moe_auxiliary"] / samples,
+            "train_global_auxiliary_loss": epoch_losses["global_auxiliary"] / samples,
+            "train_balance_loss": epoch_losses["balance"] / samples,
+            "train_router_z_loss": epoch_losses["router_z"] / samples,
             "validation": validation,
             "elapsed_seconds": time.time() - started,
         }
         history.append(epoch_record)
         write_yaml(info_dir / "history.yaml", history)
-        plot_training_history(
-            history,
-            run_dir,
-            epoch=epoch + 1,
-            dataset_tag=dataset_tag,
-            model_name=config["model"]["name"],
-        )
         print(
             f"[epoch {epoch + 1}/{training_config['epochs']}] "
             f"train_loss={epoch_record['train_classification_loss']:.4f} "
@@ -820,7 +888,6 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
             checkpoint = {
                 "epoch": epoch + 1,
                 "model_state": model.state_dict(),
-                "optimizer_state": optimizer.state_dict(),
                 "schema_fingerprint": schema.fingerprint,
                 "label_values": statistics.label_values,
                 "config": config,
@@ -832,9 +899,24 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
                     str(tddi_pretrained_path) if tddi_pretrained_path is not None else None
                 ),
             }
+            if save_optimizer_state:
+                checkpoint["optimizer_state"] = optimizer.state_dict()
             _save_checkpoint(best_path, checkpoint)
         else:
             patience += 1
+        # The figure takes about 0.3 s: draw it every few epochs and when the run ends (the
+        # history file has every epoch).
+        last_epoch = epoch + 1 == training_config["epochs"]
+        if last_epoch or patience >= training_config["early_stopping_patience"] or (
+            (epoch + 1) % plot_every == 0
+        ):
+            plot_training_history(
+                history,
+                run_dir,
+                epoch=epoch + 1,
+                dataset_tag=dataset_tag,
+                model_name=config["model"]["name"],
+            )
         write_run_summary(
             run_dir,
             config,
@@ -913,6 +995,7 @@ def evaluate_checkpoint(
         shuffle=False,
         seed=config["seed"],
         label_values=statistics.label_values,
+        batch_size=eval_batch_size(config, device),
     )
     aggregate, per_class, confusion, embeddings, labels = evaluate_models(
         models,
@@ -922,6 +1005,7 @@ def evaluate_checkpoint(
         config,
         criterion=criterion,
         collect_embeddings=True,
+        builder=make_feature_builder(config, device, statistics),
     )
     for row in per_class:
         row["original_class_id"] = int(statistics.label_values[row["class"]])

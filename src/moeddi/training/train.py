@@ -86,6 +86,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-steps-per-epoch", type=int)
     parser.add_argument("--force-stats", action="store_true")
     parser.add_argument(
+        "--prepare-only",
+        action="store_true",
+        help="only make (or find) the statistics file of the data, then stop; runs that start "
+        "together on one GPU would each make it",
+    )
+    parser.add_argument(
         "--split-manifest",
         help="Split manifest (.npz from `moeddi make-split`); statistics are then computed "
         "from the manifest's train rows only and cached next to the manifest",
@@ -165,6 +171,10 @@ def apply_overrides(config: dict, args: argparse.Namespace) -> dict:
 def main() -> None:
     args = build_parser().parse_args()
     config = apply_overrides(load_config(args.config), args)
+    if args.prepare_only:
+        schema = load_and_validate_schema(config)
+        print(prepare_statistics(config, schema, force=args.force_stats))
+        return
     if args.force_stats:
         schema = load_and_validate_schema(config)
         prepare_statistics(config, schema, force=True)

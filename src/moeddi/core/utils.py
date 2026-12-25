@@ -66,6 +66,16 @@ def write_yaml(path: str | Path, value: Any) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
+    # The C emitter writes the same text about ten times faster; the history file is written
+    # whole after every epoch and reaches about 0.5 MB.
+    dumper = getattr(yaml, "CSafeDumper", yaml.SafeDumper)
     with temporary.open("w", encoding="utf-8") as handle:
-        yaml.safe_dump(json_ready(value), handle, sort_keys=False, allow_unicode=True)
+        yaml.dump(
+            json_ready(value),
+            handle,
+            Dumper=dumper,
+            default_flow_style=False,
+            sort_keys=False,
+            allow_unicode=True,
+        )
     os.replace(temporary, path)

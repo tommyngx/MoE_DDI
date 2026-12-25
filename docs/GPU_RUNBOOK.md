@@ -51,7 +51,10 @@ be epoch 0 (= T-DDI). Consequences to report honestly:
      --configs tddi moeddi residual_mlp --out results/gpu_timing.json
    ```
    Read: `epoch_minutes_estimate`, `peak_gpu_gb` (must be well under the card's memory),
-   `data_bound` (if true, feature building is the bottleneck: stop and fix that before launching).
+   `data_bound` (if true, feature building is the bottleneck: stop and fix that before launching),
+   `features_built_on` (`cuda` = the 3,780 features are made on the GPU, checked against the CPU
+   result at the start; `host` = the CPU path, see "Speed" below) and `host_ms_per_16384_pairs`
+   (what the CPU path would cost, for comparison).
    `planning.hours_for_all_listed_configs_x_seeds` gives hours for 3 seeds at several epoch counts.
    Decision rule: pick `EPOCHS` so the whole package fits the session budget; note the
    configs say 200 epochs with early-stopping patience 50 and cosine period 50.
@@ -66,7 +69,7 @@ be epoch 0 (= T-DDI). Consequences to report honestly:
    ```
    Finished runs are skipped, so this also resumes after a disconnect. `package1` = 8 configs
    x 3 seeds. Checkpoints are deleted after predictions are saved (T-DDI and seed 2026 kept);
-   set `PRUNE=0` to keep all (~0.4 GB each).
+   set `PRUNE=0` to keep all (~0.4 GB each: weights only, no optimizer state).
 6. **Summarise**
    ```bash
    python -m moeddi.analysis.summarize_runs --tag DDI2025_e<N> --out results/summary_DDI2025_e<N>.md
@@ -78,6 +81,25 @@ be epoch 0 (= T-DDI). Consequences to report honestly:
    `scaling` and `looped` only after step 6 looks real.
 8. **Save**: run the notebook from the Drive project folder so `results/` lives on Drive and survives a
    session reset (warm starts need the T-DDI checkpoints, which are never pruned).
+
+## Speed (what a run does so that the GPU is not left waiting)
+
+The feature path, the summed losses and metrics, the lean checkpoints, the figure and the YAML
+writer change no number: on the CPU a run with and without them gives the same history, weights and
+test metrics bit for bit (tests/test_engine_fast_paths.py, tests/test_device_features.py,
+tests/test_metrics.py). The fused optimizer and the large evaluation batch act on CUDA only and
+compute the same maths in another order of float operations, so a GPU run can differ from another
+kind of GPU in the last digits, as any two GPU kinds do; they were not run on a GPU yet.
+
+| What | Effect | Switch |
+|---|---|---|
+| The 3,780 pair features are built on the GPU from the 60 numbers per drug (same float64 arithmetic and rounding, then float32) | The CPU path needs 0.6 to 0.9 s per 16,384 pairs on one core: about 30 s per DDI2025 epoch, more than a fast GPU needs for the whole epoch. On the GPU it is a few small kernels. The first 2,048 pairs are compared with the CPU path when training starts; a mismatch falls back to the CPU path and says so | `MOEDDI_DEVICE_FEATURES=off` (CPU path), `=on` (stop instead of falling back), or `data.device_features` in a config |
+| Losses and metrics are summed on the GPU and read once per pass | No wait for the GPU after every step or batch (5 reads per training step and up to about 40 per validation batch before) | none |
+| Validation and test passes use batches of 2,048 rows on a GPU | 80 instead of 640 batches per pass | `evaluation.batch_size` |
+| Fused AdamW on CUDA | One pass over the weights instead of about ten | `training.fused_optimizer: false` |
+| Checkpoints hold the weights only | 3 times smaller (Adam's two moment buffers were saved too, and nothing reads them); less time per save, less to copy to RDS | `training.save_optimizer_state: true` |
+| The training figure is drawn every 5 epochs and at the end; `history.yaml` is written by the C YAML emitter | About 80 s less per 200-epoch run (measured on a Mac: figure 0.33 s per epoch, history file 0.4 s at epoch 200) | `training.plot_every_epochs` |
+| The statistics of the tables are made once, then read | Runs that start together (`PARALLEL` in the DGX cell) would each make them | `python -m moeddi.training.train --clean DDI2025 --prepare-only` |
 
 ## Stop conditions (ask before continuing)
 - Peak memory above ~85% of the GPU, or `data_bound: true`.
