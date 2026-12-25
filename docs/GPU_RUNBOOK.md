@@ -12,10 +12,14 @@ timed on a GPU and no real run exists yet**; step 3 produces the timings that de
 | **Weights** | **none are downloaded.** T-DDI is trained here first (stage 0). Released T-DDI checkpoints were trained on the original split, which contains rows that are test pairs in the clean split; warm-starting from them would leak. |
 | Python deps | `pip install -r requirements.txt` (inside the code pack; RDKit is not needed, descriptors are in the pack) |
 
-On the DGX (data on RDS) skip steps 1 and 2 below: run `moeddi/step2_get_on_dgx.py` from
-[toolkitdata](https://github.com/tommyngx/toolkitdata). It copies the pack from RDS, verifies it, unpacks it
+On the DGX (data on RDS, project folder `Research/AIDD`) skip steps 1 to 3 below and use two cells of
+[toolkitdata](https://github.com/tommyngx/toolkitdata), folder `train/moeddi/`: `setup.py` on the CPU machine, then `run_gpu.py` on the GPU
+machine (a short try first, then `EPOCHS=` from its preflight). `run_gpu.py` times the configs, stops on the stop conditions below, runs
+`scripts/run_matrix.sh` for the `GROUP=` you give (`baselines` = step 4, `package1` = steps 4 and 5; `VARIANT=`, `CLEAN=`, `SEEDS=` as in step 7) and copies history, logs and weights to RDS `AIDD/runs`, `AIDD/models`, `AIDD/logs` every 5 to 10 epochs. The older single cell
+`step2_get_on_dgx.py` only does the data part: it copies the pack from RDS, verifies it, unpacks it
 to `/scratch/phenooa/data/MoE_DDI/data/standard`, updates the code and sets `MOEDDI_DATA_DIR` and
-`MOEDDI_RUNS_DIR`; then continue at step 3 with `--std $MOEDDI_DATA_DIR/standard`.
+`MOEDDI_RUNS_DIR` (`/scratch/phenooa/runs`); then continue at step 3 by hand with `--std $MOEDDI_DATA_DIR/standard`. Summarise (step 6) after the runs
+are on RDS, from a restored `/scratch/phenooa/runs` (`setup.py RESTORE=<tag>`) or from the Mac, reading `AIDD/runs`.
 
 ## Protocol (what "warm start" means)
 

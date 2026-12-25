@@ -15,6 +15,8 @@
 #                   (see results/data/hf_sources.json). INCLUDE_HF_COPIES=1 pushes them anyway.
 #         runs      $MOEDDI_RUNS_DIR (default ./results/runs): logs, predictions, configs (no *.pt)
 #         weights   *.pt checkpoints under the runs dir
+#                   (runs and weights are not used on RDS since AIDD: toolkitdata train/moeddi/run_gpu.py copies them from the DGX
+#                   to <store>/runs/<project>/ and <store>/models/<project>/; use this script for `data` with STORE=<RDS>/Research/AIDD)
 # results/*.md|json (summaries, audits) are small and stay in git, not on the store.
 # Rules: nothing is transferred without --go (dry run by default); no --delete is ever used;
 # nothing is ever removed locally (prune-plan only prints a list for you to approve);
