@@ -78,10 +78,32 @@ def test_device_standardization_equals_the_statistics_transform():
     assert np.array_equal(built, statistics.transform(source.features(rows), "standardize"))
 
 
-def test_device_batches_are_the_host_batches(monkeypatch):
+def test_calls_of_any_size_and_mode_give_the_host_numbers_and_never_share_memory():
+    rng = np.random.default_rng(6)
+    source = _source(rng, _all_names(rng))
+    rows = rng.permutation(len(source.labels))
+    expected = source.features(rows)
+    for first_inside in (True, False):  # the buffers are made by the first call, in either mode
+        builder = DeviceFeatures(source, CPU)
+        kept, start = [], 0
+        for step, size in enumerate((5, 3, 64, 1, 9, 40, 2)):  # the buffers grow and are reused
+            part = rows[start : start + size]
+            start += size
+            if (step % 2 == 0) == first_inside:
+                with torch.inference_mode():
+                    kept.append(builder(source.ia[part], source.ib[part]))
+            else:
+                kept.append(builder(source.ia[part], source.ib[part]))
+        # every result still holds its own numbers after the later calls reused the buffers
+        assert np.array_equal(torch.cat(kept).numpy(), expected[:start])
+
+
+@pytest.mark.parametrize("group_rows", [1, 5, 10, 12, 1000])
+def test_device_batches_are_the_host_batches(monkeypatch, group_rows):
     rng = np.random.default_rng(3)
     source = _source(rng, _all_names(rng)[:300], n=200)
     monkeypatch.setattr(clean_data, "CHUNK_ROWS", 17)  # 17 is not a multiple of 5: short batches
+    monkeypatch.setattr(clean_data, "GROUP_ROWS", group_rows)  # 1, 2 or all batches per call
     builder = DeviceFeatures(source, CPU)
     for shuffle, max_rows in ((False, None), (True, None), (True, 33)):
         def make(shuffle=shuffle, max_rows=max_rows):
@@ -91,7 +113,7 @@ def test_device_batches_are_the_host_batches(monkeypatch):
             )
 
         host = list(make())
-        device = list(make().device_batches(builder))
+        device = list(make().device_batches(builder))  # all kept: later calls must not change them
         assert [len(labels) for _, labels in host] == [len(labels) for _, _, labels in device]
         for (features, labels), (inputs, targets, device_labels) in zip(host, device, strict=True):
             assert np.array_equal(features, inputs.numpy())

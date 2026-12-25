@@ -67,7 +67,8 @@ be epoch 0 (= T-DDI). Consequences to report honestly:
    ```bash
    CLEAN=DDI2025 STD=/content/std EPOCHS=<N> bash scripts/run_matrix.sh package1
    ```
-   Finished runs are skipped, so this also resumes after a disconnect. `package1` = 8 configs
+   Finished runs are skipped, so this also resumes after a disconnect (a run counts as finished
+   when its `test_predictions.npz` exists; that file is written whole or not at all). `package1` = 8 configs
    x 3 seeds. Checkpoints are deleted after predictions are saved (T-DDI and seed 2026 kept);
    set `PRUNE=0` to keep all (~0.4 GB each: weights only, no optimizer state).
 6. **Summarise**
@@ -93,7 +94,7 @@ kind of GPU in the last digits, as any two GPU kinds do; they were not run on a 
 
 | What | Effect | Switch |
 |---|---|---|
-| The 3,780 pair features are built on the GPU from the 60 numbers per drug (same float64 arithmetic and rounding, then float32) | The CPU path needs 0.6 to 0.9 s per 16,384 pairs on one core: about 30 s per DDI2025 epoch, more than a fast GPU needs for the whole epoch. On the GPU it is a few small kernels. The first 2,048 pairs are compared with the CPU path when training starts; a mismatch falls back to the CPU path and says so | `MOEDDI_DEVICE_FEATURES=off` (CPU path), `=on` (stop instead of falling back), or `data.device_features` in a config |
+| The 3,780 pair features are built on the GPU from the 60 numbers per drug (same float64 arithmetic and rounding, then float32) | The CPU path needs 0.6 to 0.9 s per 16,384 pairs on one core: about 30 s per DDI2025 epoch, more than a fast GPU needs for the whole epoch. On the GPU it is a few small kernels for every 8 batches (one call builds 2,048 pairs). Without a CUDA GPU the same code runs on the CPU cores (about 2 s per DDI2025 epoch on an M1 Pro; an Apple GPU has no float64, so the numbers are made on the CPU and moved). The first 2,048 pairs are compared with the CPU path when training starts; a mismatch falls back to the CPU path and says so | `MOEDDI_DEVICE_FEATURES=off` (CPU path), `=on` (stop instead of falling back), or `data.device_features` in a config |
 | Losses and metrics are summed on the GPU and read once per pass | No wait for the GPU after every step or batch (5 reads per training step and up to about 40 per validation batch before) | none |
 | Validation and test passes use batches of 2,048 rows on a GPU | 80 instead of 640 batches per pass | `evaluation.batch_size` |
 | Fused AdamW on CUDA | One pass over the weights instead of about ten | `training.fused_optimizer: false` |

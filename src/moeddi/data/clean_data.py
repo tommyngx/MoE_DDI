@@ -27,6 +27,9 @@ from moeddi.data.stream import encode_labels
 
 ROLES = ("train", "validation", "test")
 CHUNK_ROWS = 16384
+# Pairs whose features one device call builds (`device_batches`): 8 batches of 256. The block
+# and its two scratch buffers take about 0.12 GB on the device.
+GROUP_ROWS = 2048
 
 
 def is_clean(config: dict) -> bool:
@@ -232,15 +235,20 @@ class CleanBatchStream:
         import torch
 
         rows = self._selected_rows()
+        # One builder call makes the features of several batches (the same numbers, since every
+        # value depends on its own pair only); the batches are slices of that block.
+        group = max(1, GROUP_ROWS // self.batch_size) * self.batch_size
         for start in range(0, len(rows), CHUNK_ROWS):
             chunk = rows[start : start + CHUNK_ROWS]
             labels = self._chunk_labels(chunk)
             ia = torch.from_numpy(self.source.ia[chunk]).to(builder.work)
             ib = torch.from_numpy(self.source.ib[chunk]).to(builder.work)
             targets = torch.from_numpy(labels).to(builder.device)
-            for lo in range(0, len(chunk), self.batch_size):
-                hi = lo + self.batch_size
-                yield builder(ia[lo:hi], ib[lo:hi]), targets[lo:hi], labels[lo:hi]
+            for first in range(0, len(chunk), group):
+                features = builder(ia[first : first + group], ib[first : first + group])
+                for lo in range(first, min(first + group, len(chunk)), self.batch_size):
+                    hi = lo + self.batch_size
+                    yield features[lo - first : hi - first], targets[lo:hi], labels[lo:hi]
 
 
 def apply_clean_source(

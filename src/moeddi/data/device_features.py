@@ -56,6 +56,10 @@ class DeviceFeatures:
         # there the numbers are made on the CPU (still multi-threaded) and then moved.
         self.work = torch.device("cpu") if self.device.type == "mps" else self.device
         self.base = base
+        self.width = 3 * base + base * base
+        self._capacity = 0  # rows the two scratch buffers hold (see _scratch)
+        self._product: torch.Tensor | None = None
+        self._canonical: torch.Tensor | None = None
         self.table = torch.from_numpy(
             np.ascontiguousarray(source.drug_matrix, dtype=np.float64)
         ).to(self.work)
@@ -70,21 +74,39 @@ class DeviceFeatures:
         self.std = None if std is None else torch.from_numpy(
             np.ascontiguousarray(std, dtype=np.float32)).to(self.work)
 
+    def _scratch(self, rows: int) -> tuple[torch.Tensor, torch.Tensor]:
+        """The float64 products and the float32 row before the gather, kept between calls: on
+        a CPU a new 7 MB block per batch costs more than the arithmetic. They are written in
+        place from training and from evaluation, so they are made outside inference mode."""
+        if self._product is None or rows > self._capacity:
+            with torch.inference_mode(False):
+                self._product = torch.empty(
+                    rows, self.base, self.base, dtype=torch.float64, device=self.work
+                )
+                self._canonical = torch.empty(
+                    rows, self.width, dtype=torch.float32, device=self.work
+                )
+            self._capacity = rows
+        return self._product[:rows], self._canonical[:rows]
+
     def __call__(self, ia, ib) -> torch.Tensor:
+        """A new float32 tensor (rows, columns of the recipe); the scratch buffers never leave."""
         ia = torch.as_tensor(ia, device=self.work)
         ib = torch.as_tensor(ib, device=self.work)
         da, db = self.table[ia], self.table[ib]  # (n, base) float64
-        rows = da.shape[0]
-        blocks = (
-            da,
-            db,
-            torch.round(da + db, decimals=DECIMALS),
-            torch.round(da[:, :, None] * db[:, None, :], decimals=DECIMALS).reshape(rows, -1),
-        )
-        features = torch.cat([block.float() for block in blocks], dim=1)
-        features = features.index_select(1, self.columns)
+        rows, base = da.shape[0], self.base
+        product, canonical = self._scratch(rows)
+        # [a | b | round(a+b) | round(a outer b)]: every block is cast to float32 while it is
+        # copied into its place, and the products are rounded where they were written.
+        canonical[:, :base] = da
+        canonical[:, base : 2 * base] = db
+        canonical[:, 2 * base : 3 * base] = torch.round(da + db, decimals=DECIMALS)
+        torch.mul(da[:, :, None], db[:, None, :], out=product)
+        product.round_(decimals=DECIMALS)
+        canonical[:, 3 * base :] = product.reshape(rows, -1)
+        features = canonical.index_select(1, self.columns)
         if self.mean is not None:  # same two float32 operations as TrainStatistics.normalize
-            features = (features - self.mean) / self.std
+            features.sub_(self.mean).div_(self.std)
         return features if self.work == self.device else features.to(self.device)
 
     def verify(
@@ -151,8 +173,11 @@ def make_feature_builder(
     if not same:
         refuse(f"the device result differs from the host result (largest difference {worst:g})")
         return None
+    where = str(builder.device)
+    if builder.work != builder.device:  # an Apple GPU has no float64
+        where = f"{builder.work} and moved to {builder.device}"
     log(
-        f"[data] pair features are built on {torch.device(device)} "
+        f"[data] pair features are built on {where} "
         f"(identical to the host path on {len(sample):,} checked pairs)"
     )
     return builder

@@ -146,3 +146,40 @@ def test_optimizer_factory_falls_back_when_fused_is_refused(monkeypatch):
     off = engine.make_optimizer(model.parameters(), {**config, "fused_optimizer": False},
                                 torch.device("cuda"))
     assert len(off.param_groups[0]["params"]) == 2
+
+
+def test_predictions_are_dumped_whole_or_not_at_all(tables, tmp_path, monkeypatch):
+    import sys
+
+    from moeddi.core.config import CONFIG_DIR
+    from moeddi.training import dump_predictions
+
+    run_dir = tmp_path / "run"
+    best = engine.train(_config(tables, run_dir))
+    config_file = tmp_path / "toy.yaml"
+    config_file.write_text(
+        f"extends: {CONFIG_DIR / 'models' / 'tddi.yaml'}\nmodel:\n  hidden_multipliers: [1]\n"
+    )
+    out = run_dir / "test_predictions.npz"
+    out.write_bytes(b"cut off by a stop")  # what a killed run used to leave behind
+    monkeypatch.setattr(sys, "argv", ["dump", "--config", str(config_file), "--checkpoint",
+                                      str(best), "--clean", DATASET, "--clean-dir", str(tables),
+                                      "--out", str(out), "--device", "cpu"])
+    dump_predictions.main()
+    assert [path.name for path in run_dir.glob(".*")] == []  # no temporary file is left
+    dumped = np.load(out)
+    # the same numbers as a plain forward pass over the host features, as float16
+    config = _config(tables, tmp_path / "unused")
+    schema = engine.load_and_validate_schema(config)
+    model = engine.build_model(config, schema)
+    model.load_state_dict(torch.load(best, weights_only=False)["model_state"])
+    model.eval()
+    stream = engine.make_stream(config, schema, "test", max_rows=None, shuffle=False, seed=0,
+                                label_values=dumped["label_values"], batch_size=512)
+    with torch.inference_mode():
+        expected = [(torch.softmax(model(torch.from_numpy(features)), dim=-1).numpy(), labels)
+                    for features, labels in stream]
+    assert np.array_equal(dumped["probabilities"],
+                          np.concatenate([p for p, _ in expected]).astype(np.float16))
+    assert np.array_equal(dumped["labels"], np.concatenate([y for _, y in expected]))
+    assert dumped["probabilities"].dtype == np.float16 and len(dumped["labels"]) == 125

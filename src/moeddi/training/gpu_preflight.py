@@ -49,6 +49,14 @@ def environment(device: torch.device) -> dict:
     return info
 
 
+def wait_for_device(device: torch.device) -> None:
+    """Block until the device has done what it was sent (the timers below need it)."""
+    if device.type == "cuda":
+        torch.cuda.synchronize()
+    elif device.type == "mps":
+        torch.mps.synchronize()
+
+
 def check_data(std: Path, dataset: str) -> dict:
     required = ["feature_names.txt", "drug_descriptors.parquet", f"clean/pairs_{dataset}.parquet"]
     missing = [name for name in required if not (std / name).is_file()]
@@ -117,8 +125,7 @@ def time_config(path: Path, dataset: str, std: Path, variant: str | None, device
         scaler.step(optimizer)
         scaler.update()
         optimizer.zero_grad(set_to_none=True)
-        if device.type == "cuda":
-            torch.cuda.synchronize()
+        wait_for_device(device)
         t2 = time.perf_counter()
         if index >= 3:
             wait += t1 - t0
@@ -135,8 +142,7 @@ def time_config(path: Path, dataset: str, std: Path, variant: str | None, device
         for inputs, _, labels in _batches(evaluation, plain, "none", device, builder):
             _forward(model, inputs)
             eval_rows += len(labels)
-    if device.type == "cuda":
-        torch.cuda.synchronize()
+    wait_for_device(device)
     eval_rate = eval_rows / max(time.perf_counter() - t0, 1e-9)
     step = (wait + compute) / max(done, 1)
     train_rows = len(source.rows("train"))
@@ -148,7 +154,7 @@ def time_config(path: Path, dataset: str, std: Path, variant: str | None, device
         "amp": use_amp,
         "step_ms_total": round(step * 1000, 1),
         "step_ms_waiting_for_data": round(wait / max(done, 1) * 1000, 1),
-        "features_built_on": str(device) if builder is not None else "host",
+        "features_built_on": "host" if builder is None else str(builder.work),
         "host_ms_per_16384_pairs": round(host_ms),
         "peak_gpu_gb": None if peak is None else round(peak, 2),
         "eval_rows_per_s": round(eval_rate),

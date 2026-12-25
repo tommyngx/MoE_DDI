@@ -10,6 +10,7 @@ probability array, which is ~62 MB for the 173,614-pair DDI2025 test set.
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 
 import numpy as np
@@ -112,12 +113,20 @@ def main() -> None:
         all_probabilities = torch.cat(probabilities, dim=0).cpu().numpy()
     out = Path(args.out).expanduser().resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(
-        out,
-        probabilities=all_probabilities,
-        labels=np.concatenate(labels_out, axis=0),
-        label_values=statistics.label_values,
-    )
+    # Written under another name and renamed: the compressed write takes seconds, and
+    # scripts/run_matrix.sh reads the presence of this file as "the run is finished".
+    temporary = out.with_name(f".{out.name}.tmp")
+    try:
+        with temporary.open("wb") as handle:
+            np.savez_compressed(
+                handle,
+                probabilities=all_probabilities,
+                labels=np.concatenate(labels_out, axis=0),
+                label_values=statistics.label_values,
+            )
+        os.replace(temporary, out)
+    finally:
+        temporary.unlink(missing_ok=True)
     print(f"saved {out} ({sum(len(x) for x in labels_out)} rows)")
 
 
