@@ -1,0 +1,179 @@
+code,class,sentence,event_type,group
+1,0,drug_a can cause a decrease in the absorption of drug_b resulting in a reduced serum concentration and potentially a decrease in efficacy.,Pharmacokinetics,Absorption/Bioavailability
+2,1,drug_a can cause an increase in the absorption of drug_b resulting in an increased serum concentration and potentially a worsening of adverse effects.,Pharmacokinetics,Absorption/Bioavailability
+3,2,The absorption of drug_b can be decreased when combined with drug_a.,Pharmacokinetics,Absorption/Bioavailability
+4,3,The bioavailability of drug_b can be decreased when combined with drug_a.,Pharmacokinetics,Absorption/Bioavailability
+5,4,The bioavailability of drug_b can be increased when combined with drug_a.,Pharmacokinetics,Absorption/Bioavailability
+6,5,The metabolism of drug_b can be decreased when combined with drug_a.,Pharmacokinetics,Metabolism
+7,6,The metabolism of drug_b can be increased when combined with drug_a.,Pharmacokinetics,Metabolism
+8,7,The protein binding of drug_b can be decreased when combined with drug_a.,Pharmacokinetics,Protein binding
+9,8,The serum concentration of drug_b can be decreased when it is combined with drug_a.,Pharmacokinetics,Serum concentration/level
+10,9,The serum concentration of drug_b can be increased when it is combined with drug_a.,Pharmacokinetics,Serum concentration/level
+11,10,The serum concentration of the active metabolites of drug_b can be increased when drug_b is used in combination with drug_a.,Pharmacokinetics,Serum concentration/level
+12,11,The serum concentration of the active metabolites of drug_b can be reduced when drug_b is used in combination with drug_a resulting in a loss in efficacy.,Pharmacokinetics,Serum concentration/level
+13,12,The therapeutic efficacy of drug_b can be decreased when used in combination with drug_a.,Pharmacodynamics,Efficacy
+14,13,The therapeutic efficacy of drug_b can be increased when used in combination with drug_a.,Pharmacodynamics,Efficacy
+15,14,drug_a may decrease the excretion rate of drug_b which could result in a higher serum level.,Pharmacokinetics,Serum concentration/level
+16,15,drug_a may increase the excretion rate of drug_b which could result in a lower serum level and potentially a reduction in efficacy.,Pharmacokinetics,Serum concentration/level
+17,16,drug_a may decrease the cardiotoxic activities of drug_b.,Pharmacodynamics,Cardiovascular hemodynamic
+19,17,drug_a may increase the hepatotoxic activities of drug_b.,Pharmacodynamics,Hepatic toxicity
+20,18,drug_a may increase the nephrotoxic activities of drug_b.,Pharmacodynamics,Renal/electrolyte
+21,19,drug_a may increase the neurotoxic activities of drug_b.,Pharmacodynamics,CNS/psychiatric
+22,20,drug_a may increase the ototoxic activities of drug_b.,Pharmacodynamics,Ototoxicity
+23,21,drug_a may decrease effectiveness of drug_b as a diagnostic agent.,Pharmacodynamics,Efficacy
+24,22,The risk of a hypersensitivity reaction to drug_b is increased when it is combined with drug_a.,Clinical event,Hypersensitivity/allergy
+25,23,The risk or severity of adverse effects can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+26,24,The risk or severity of bleeding can be increased when drug_a is combined with drug_b.,Clinical event,Haemorrhage/coagulation
+27,25,The risk or severity of hyperkalemia can be increased when drug_a is combined with drug_b.,Clinical event,Renal/musculoskeletal
+28,26,The risk or severity of hypertension can be increased when drug_b is combined with drug_a.,Clinical event,Blood pressure/hemodynamic
+29,27,The risk or severity of hypotension can be increased when drug_a is combined with drug_b.,Clinical event,Blood pressure/hemodynamic
+30,28,The risk or severity of QTc prolongation can be increased when drug_a is combined with drug_b.,Clinical event,Arrhythmia/QT prolongation
+31,29,drug_a may decrease the anticoagulant activities of drug_b.,Pharmacodynamics,Haemostasis/coagulation
+32,30,drug_a may decrease the antihypertensive activities of drug_b.,Pharmacodynamics,Cardiovascular hemodynamic
+34,31,drug_a may decrease the bronchodilatory activities of drug_b.,Pharmacodynamics,Respiratory
+36,32,drug_a may decrease the neuromuscular blocking activities of drug_b.,Pharmacodynamics,CNS/psychiatric
+37,33,drug_a may decrease the sedative activities of drug_b.,Pharmacodynamics,CNS/psychiatric
+38,34,drug_a may decrease the stimulatory activities of drug_b.,Pharmacodynamics,CNS/psychiatric
+40,35,drug_a may increase the analgesic activities of drug_b.,Pharmacodynamics,Other activity
+41,36,drug_a may increase the anticholinergic activities of drug_b.,Pharmacodynamics,Other activity
+42,37,drug_a may increase the anticoagulant activities of drug_b.,Pharmacodynamics,Haemostasis/coagulation
+43,38,drug_a may increase the antihypertensive activities of drug_b.,Pharmacodynamics,Cardiovascular hemodynamic
+44,39,drug_a may increase the antiplatelet activities of drug_b.,Pharmacodynamics,Haemostasis/coagulation
+45,40,drug_a may increase the antipsychotic activities of drug_b.,Pharmacodynamics,CNS/psychiatric
+46,41,drug_a may increase the arrhythmogenic activities of drug_b.,Pharmacodynamics,Cardiovascular hemodynamic
+47,42,drug_a may increase the atrioventricular blocking (AV block) activities of drug_b.,Pharmacodynamics,Cardiovascular hemodynamic
+48,43,drug_a may increase the bradycardic activities of drug_b.,Pharmacodynamics,Cardiovascular hemodynamic
+49,44,drug_a may increase the bronchoconstrictory activities of drug_b.,Pharmacodynamics,Respiratory
+50,45,drug_a may increase the central nervous system depressant (CNS depressant) activities of drug_b.,Pharmacodynamics,CNS/psychiatric
+53,46,drug_a may increase the hypercalcemic activities of drug_b.,Pharmacodynamics,Calcium/metabolic
+54,47,drug_a may increase the hyperkalemic activities of drug_b.,Pharmacodynamics,Renal/electrolyte
+55,48,drug_a may increase the hypertensive activities of drug_b.,Pharmacodynamics,Cardiovascular hemodynamic
+56,49,drug_a may increase the hypoglycemic activities of drug_b.,Pharmacodynamics,Metabolic/endocrine
+57,50,drug_a may increase the hypokalemic activities of drug_b.,Pharmacodynamics,Renal/electrolyte
+58,51,drug_a may increase the hypotensive activities of drug_b.,Pharmacodynamics,Cardiovascular hemodynamic
+59,52,drug_a may increase the hypotensive and central nervous system depressant (CNS depressant) activities of drug_b.,Pharmacodynamics,Cardiovascular hemodynamic
+60,53,drug_a may increase the immunosuppressive activities of drug_b.,Pharmacodynamics,Immune/immunosuppression
+62,54,drug_a may increase the myopathic rhabdomyolysis activities of drug_b.,Pharmacodynamics,Other activity
+63,55,drug_a may increase the neuroexcitatory activities of drug_b.,Pharmacodynamics,CNS/psychiatric
+64,56,drug_a may increase the neuromuscular blocking activities of drug_b.,Pharmacodynamics,CNS/psychiatric
+65,57,drug_a may increase the orthostatic hypotensive activities of drug_b.,Pharmacodynamics,Cardiovascular hemodynamic
+66,58,drug_a may increase the QTc-prolonging activities of drug_b.,Pharmacodynamics,Cardiovascular hemodynamic
+67,59,drug_a may increase the sedative activities of drug_b.,Pharmacodynamics,CNS/psychiatric
+68,60,drug_a may increase the serotonergic activities of drug_b.,Pharmacodynamics,CNS/psychiatric
+69,61,drug_a may increase the tachycardic activities of drug_b.,Pharmacodynamics,Cardiovascular hemodynamic
+70,62,drug_a may increase the thrombogenic activities of drug_b.,Pharmacodynamics,Other activity
+71,63,drug_a may increase the vasoconstricting activities of drug_b.,Pharmacodynamics,Cardiovascular hemodynamic
+72,64,drug_a may increase the vasodilatory activities of drug_b.,Pharmacodynamics,Other activity
+73,65,drug_a may increase the vasopressor activities of drug_b.,Pharmacodynamics,Cardiovascular hemodynamic
+74,66,drug_a may decrease the hypertensive activities of drug_b.,Pharmacodynamics,Cardiovascular hemodynamic
+75,67,drug_a may decrease the hypoglycemic activities of drug_b.,Pharmacodynamics,Metabolic/endocrine
+77,68,drug_a may increase the alpha-adrenergic activities of drug_b.,Pharmacodynamics,Other activity
+86,69,The risk or severity of hypotension and priapism can be increased when drug_b is combined with drug_a.,Clinical event,Blood pressure/hemodynamic
+97,70,The risk or severity of sedation and orthostatic hypotension can be increased when drug_a is combined with drug_b.,Clinical event,Blood pressure/hemodynamic
+104,71,The risk or severity of Thrombosis can be increased when drug_a is combined with drug_b.,Clinical event,Haemorrhage/coagulation
+108,72,The risk or severity of weight gain and edema formation can be increased when drug_b is combined with drug_a.,Clinical event,Weight gain/edema
+110,73,drug_a may decrease the hypotensive activities of drug_b.,Pharmacodynamics,Cardiovascular hemodynamic
+111,74,drug_a may increase the atrioventricular blocking (AV block) and arrhythmogenic activities of drug_b.,Pharmacodynamics,Cardiovascular hemodynamic
+112,75,drug_a may increase the cardiodepressant activities of drug_b.,Pharmacodynamics,Cardiovascular hemodynamic
+113,76,drug_a may increase the Change in thyroid function activities of drug_b.,Pharmacodynamics,Other activity
+114,77,drug_a may increase the diuretic activities of drug_b.,Pharmacodynamics,Diuretic/renal
+115,78,drug_a may increase the hypertensive and vasoconstricting activities of drug_b.,Pharmacodynamics,Cardiovascular hemodynamic
+116,79,drug_a may increase the hypolipidaemic activities of drug_b.,Pharmacodynamics,Metabolic/endocrine
+117,80,drug_a may increase the hypotensive and Electrolyte Disturbance activities of drug_b.,Pharmacodynamics,Cardiovascular hemodynamic
+118,81,drug_a may increase the opioid antagonism activities of drug_b.,Pharmacodynamics,Other activity
+119,82,drug_a may increase the orthostatic hypotensive and hypotensive activities of drug_b.,Pharmacodynamics,Cardiovascular hemodynamic
+120,83,drug_a may increase the Pseudotumor Cerebri activities of drug_b.,Pharmacodynamics,Other activity
+121,84,drug_a may increase the serotonergic and central nervous system depressant (CNS depressant) activities of drug_b.,Pharmacodynamics,CNS/psychiatric
+122,85,drug_a may increase the smooth muscle relaxing activities of drug_b.,Pharmacodynamics,Smooth muscle
+123,86,drug_a may increase the sympathomimetic activities of drug_b.,Pharmacodynamics,Other activity
+124,87,The excretion of drug_a can be decreased when combined with drug_b.,Pharmacokinetics,Excretion
+125,88,The excretion of drug_a can be increased when combined with drug_b.,Pharmacokinetics,Excretion
+126,89,The risk or severity of adverse effects can be decreased when drug_a is combined with drug_b.,Clinical event,Other activity
+127,90,The risk or severity of angioedema can be increased when drug_a is combined with drug_b.,Clinical event,Hypersensitivity/allergy
+128,91,The risk or severity of bleeding and bruising can be increased when drug_a is combined with drug_b.,Clinical event,Haemorrhage/coagulation
+129,92,The risk or severity of bleeding and gastrointestinal bleeding can be increased when drug_a is combined with drug_b.,Clinical event,Haemorrhage/coagulation
+130,93,The risk or severity of bleeding and hemorrhage can be increased when drug_a is combined with drug_b.,Clinical event,Haemorrhage/coagulation
+131,94,The risk or severity of bradycardia can be increased when drug_a is combined with drug_b.,Clinical event,Arrhythmia/QT prolongation
+132,95,The risk or severity of Cardiac Arrhythmia and CNS stimulation can be increased when drug_a is combined with drug_b.,Clinical event,Arrhythmia/QT prolongation
+133,96,The risk or severity of Cardiac Arrhythmia can be increased when drug_a is combined with drug_b.,Clinical event,Arrhythmia/QT prolongation
+134,97,The risk or severity of cardiotoxicity can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+135,98,The risk or severity of cardiovascular complications can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+136,99,The risk or severity of CNS depression and hypotonia can be increased when drug_a is combined with drug_b.,Clinical event,CNS depression/psychiatric
+137,100,The risk or severity of CNS depression can be increased when drug_a is combined with drug_b.,Clinical event,CNS depression/psychiatric
+138,101,The risk or severity of congestive heart failure and hypotension can be increased when drug_a is combined with drug_b.,Clinical event,Blood pressure/hemodynamic
+139,102,The risk or severity of constipation can be increased when drug_a is combined with drug_b.,Clinical event,Gastrointestinal
+140,103,The risk or severity of cytopenia can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+141,104,The risk or severity of dehydration can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+142,105,The risk or severity of drug_a syndrome can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+143,106,The risk or severity of drug_a syndrome can be increased when drug_b is combined with drug_a.,Clinical event,Other activity
+144,107,The risk or severity of edema formation can be increased when drug_a is combined with drug_b.,Clinical event,Weight gain/edema
+145,108,The risk or severity of electrolyte abnormality can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+146,109,The risk or severity of electrolyte imbalance can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+147,110,The risk or severity of elevated intracranial pressure can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+148,111,The risk or severity of extrapyramidal symptoms and CNS depression can be increased when drug_a is combined with drug_b.,Clinical event,CNS depression/psychiatric
+149,112,The risk or severity of extrapyramidal symptoms can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+150,113,The risk or severity of fluid retention can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+151,114,The risk or severity of gastrointestinal bleeding and thrombocytopenia can be increased when drug_a is combined with drug_b.,Clinical event,Haemorrhage/coagulation
+152,115,The risk or severity of gastrointestinal bleeding can be increased when drug_a is combined with drug_b.,Clinical event,Haemorrhage/coagulation
+153,116,The risk or severity of gastrointestinal irritation can be increased when drug_a is combined with drug_b.,Clinical event,Gastrointestinal
+155,117,The risk or severity of granulocytopenia can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+156,118,The risk or severity of hemorrhage can be increased when drug_a is combined with drug_b.,Clinical event,Haemorrhage/coagulation
+157,119,The risk or severity of hypercalcemia can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+158,120,The risk or severity of hyperglycemia can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+159,121,The risk or severity of hypersensitivity reaction can be increased when drug_a is combined with drug_b.,Clinical event,Hypersensitivity/allergy
+160,122,The risk or severity of hypertension and Tachycardia can be increased when drug_a is combined with drug_b.,Clinical event,Arrhythmia/QT prolongation
+161,123,The risk or severity of hypertension and tardive dyskinesia can be increased when drug_a is combined with drug_b.,Clinical event,Blood pressure/hemodynamic
+162,124,The risk or severity of hyperthermia and oligohydrosis can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+163,125,The risk or severity of hypocalcemia can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+164,126,The risk or severity of hypoglycemia can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+165,127,The risk or severity of hypokalemia can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+166,128,The risk or severity of hyponatremia can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+167,129,The risk or severity of hypotension and CNS depression can be increased when drug_a is combined with drug_b.,Clinical event,Blood pressure/hemodynamic
+169,130,The risk or severity of hypotension and orthostatic hypotension can be increased when drug_a is combined with drug_b.,Clinical event,Blood pressure/hemodynamic
+170,131,The risk or severity of hypotension and syncope can be increased when drug_a is combined with drug_b.,Clinical event,Arrhythmia/QT prolongation
+171,132,The risk or severity of immunosuppression can be increased when drug_a is combined with drug_b.,Clinical event,Infection/immunosuppression
+172,133,The risk or severity of jaw osteonecrosis and anti-angiogenesis can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+173,134,The risk or severity of lactic acidosis can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+174,135,The risk or severity of liver damage can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+175,136,The risk or severity of liver enzyme elevations can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+176,137,The risk or severity of metabolic acidosis can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+177,138,The risk or severity of methemoglobinemia can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+178,139,The risk or severity of myelosuppression can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+179,140,The risk or severity of myocardial depression can be increased when drug_a is combined with drug_b.,Clinical event,CNS depression/psychiatric
+180,141,The risk or severity of myopathy and rhabdomyolysis can be increased when drug_a is combined with drug_b.,Clinical event,Renal/musculoskeletal
+181,142,The risk or severity of myopathy and weakness can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+182,143,The risk or severity of myopathy can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+183,144,The risk or severity of nephrotoxicity and hypocalcemia can be increased when drug_a is combined with drug_b.,Clinical event,Renal/musculoskeletal
+184,145,The risk or severity of nephrotoxicity can be increased when drug_a is combined with drug_b.,Clinical event,Renal/musculoskeletal
+185,146,The risk or severity of neuromuscular blockade can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+186,147,The risk or severity of neutropenia and thrombocytopenia can be increased when drug_a is combined with drug_b.,Clinical event,Haemorrhage/coagulation
+187,148,The risk or severity of neutropenia can be increased when drug_a is combined with drug_b.,Clinical event,Infection/immunosuppression
+188,149,The risk or severity of orthostatic hypotension and dizziness can be increased when drug_a is combined with drug_b.,Clinical event,Blood pressure/hemodynamic
+189,150,The risk or severity of orthostatic hypotension and syncope can be increased when drug_a is combined with drug_b.,Clinical event,Arrhythmia/QT prolongation
+190,151,The risk or severity of orthostatic hypotension can be increased when drug_a is combined with drug_b.,Clinical event,Blood pressure/hemodynamic
+191,152,The risk or severity of osteomalacia can be increased when drug_a is combined with drug_b.,Clinical event,Other activity
+192,153,The risk or severity of ototoxicity and nephrotoxicity can be increased when drug_a is combined with drug_b.,Clinical event,Renal/musculoskeletal
+194,154,The risk or severity of QTc prolongation and torsade de pointes can be increased when drug_a is combined with drug_b.,Clinical event,Arrhythmia/QT prolongation
+195,155,The risk or severity of QTc prolongation can be decreased when drug_a is combined with drug_b.,Clinical event,Arrhythmia/QT prolongation
+196,156,The risk or severity of renal failure and hypotension can be increased when drug_a is combined with drug_b.,Clinical event,Blood pressure/hemodynamic
+197,157,The risk or severity of renal failure can be increased when drug_a is combined with drug_b.,Clinical event,Renal/musculoskeletal
+198,158,The risk or severity of respiratory depression can be increased when drug_a is combined with drug_b.,Clinical event,CNS depression/psychiatric
+199,159,The risk or severity of rhabdomyolysis can be increased when drug_a is combined with drug_b.,Clinical event,Renal/musculoskeletal
+200,160,The risk or severity of sedation and CNS depression can be increased when drug_a is combined with drug_b.,Clinical event,CNS depression/psychiatric
+201,161,The risk or severity of sedation and somnolence can be increased when drug_a is combined with drug_b.,Clinical event,CNS depression/psychiatric
+202,162,The risk or severity of sedation can be increased when drug_a is combined with drug_b.,Clinical event,CNS depression/psychiatric
+203,163,The risk or severity of seizure can be increased when drug_a is combined with drug_b.,Clinical event,Seizure
+204,164,The risk or severity of serotonin syndrome and hypomania can be increased when drug_a is combined with drug_b.,Clinical event,Serotonin syndrome
+206,165,The risk or severity of serotonin syndrome and opioid toxicity can be increased when drug_a is combined with drug_b.,Clinical event,Serotonin syndrome
+207,166,The risk or severity of serotonin syndrome and seizure can be increased when drug_a is combined with drug_b.,Clinical event,Serotonin syndrome
+208,167,The risk or severity of serotonin syndrome can be decreased when drug_a is combined with drug_b.,Clinical event,Serotonin syndrome
+209,168,The risk or severity of serotonin syndrome can be increased when drug_a is combined with drug_b.,Clinical event,Serotonin syndrome
+210,169,The risk or severity of Tachycardia and drowsiness can be increased when drug_a is combined with drug_b.,Clinical event,Arrhythmia/QT prolongation
+211,170,The risk or severity of Tachycardia can be increased when drug_a is combined with drug_b.,Clinical event,Arrhythmia/QT prolongation
+212,171,The risk or severity of tendinopathy can be increased when drug_a is combined with drug_b.,Clinical event,Renal/musculoskeletal
+213,172,The risk or severity of thrombocytopenia can be increased when drug_a is combined with drug_b.,Clinical event,Haemorrhage/coagulation
+214,173,The risk or severity of ulceration can be increased when drug_a is combined with drug_b.,Clinical event,Gastrointestinal
+215,174,The risk or severity of urinary retention and constipation can be increased when drug_a is combined with drug_b.,Clinical event,Renal/musculoskeletal
+216,175,The risk or severity of urinary retention can be increased when drug_a is combined with drug_b.,Clinical event,Renal/musculoskeletal
+217,176,The risk or severity of vasospastic reactions can be increased when drug_a is combined with drug_b.,Clinical event,Blood pressure/hemodynamic
+218,177,The risk or severity of ventricular arrhythmias and Cardiac Arrhythmia can be increased when drug_a is combined with drug_b.,Clinical event,Arrhythmia/QT prolongation

@@ -15,6 +15,18 @@ they can be cross-checked only within a dataset.
 Protocol, GPU steps and stop conditions: `docs/GPU_RUNBOOK.md` (hybrids warm-start from the T-DDI
 of the same seed; no external weights are used).
 
+## The one line of work
+
+1. `SMOKE=1 bash scripts/run_matrix.sh` : every config of the group runs for a few steps on the
+   machine (minutes). Do this first on the GPU; it is the only check of the CUDA paths.
+2. `EPOCHS=<N> bash scripts/run_matrix.sh` : group `main`, 8 configs x 3 seeds = 24 runs.
+3. `python -m moeddi.analysis.summarize_runs --tag DDI2025_e<N>` and
+   `python -m moeddi.analysis.bootstrap_ci` (MoEDDI against `backbone_only`, seed by seed).
+4. `EPOCHS=<N> bash scripts/run_explain.sh` : the second task (explanations), below.
+
+The other groups (`package1`, `scaling`, `looped`, `variants`) are extra evidence and not
+needed for the paper's main claim.
+
 ## Run groups (`scripts/run_matrix.sh`, 3 seeds: 2026 2027 2028)
 
 | Group | Configs | Question it answers |
@@ -90,5 +102,25 @@ models on seed-matched dumps. Then, only if `package1` shows a real MoE gain, `s
 `looped`. Finally per-class analysis (rare vs head classes) from `test_predictions.npz` and
 routing statistics (which family each class uses) for the interpretability section.
 
-Not covered here: pharmacology/RAG evidence base, explanation review, commercial-tool
+## Second task: explanations by small language models (unevaluated)
+
+`python -m moeddi.explain` (or `scripts/run_explain.sh`) takes a trained model and, for 200
+test pairs (a third each from head, medium and tail classes as far as they have test rows):
+
+1. builds an **evidence record**: the two drug names, the predicted interaction as a sentence
+   (the 178 sentences of the T-DDI release), its probability, the next two candidates and, for
+   MoEDDI, the descriptor families the router weighted;
+2. lets each **writer** turn the record into two or three sentences: a fixed template (no
+   language model, the reference) and three small open models (0.36, 1.5 and 3.8 billion
+   weights; greedy decoding);
+3. **scores** every text against its record: both names, the predicted effect and its
+   direction, the families (the top one named, none invented), the percentages, and no dose
+   or advice words. A text that passes all of them counts as faithful.
+
+What this can show: how often a small model reports the classifier's output without changing
+it, by model size, on tail classes and when the classifier is wrong. What it cannot show:
+that the pharmacology is right, or that the families are the cause of the prediction (they
+are the router's weights). No clinician has read these texts. Only DDI2025 has the sentences.
+
+Not covered here: a pharmacology/RAG evidence base, expert review of explanations, commercial-tool
 comparison, external-set validation beyond the splits above.

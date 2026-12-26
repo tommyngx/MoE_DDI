@@ -69,5 +69,32 @@ def test_every_run_of_the_matrix_is_selected_by_the_same_metric():
     assert len(backbone) == 3 and all("--tddi-pretrain" in c for c in backbone)
     # each warm start names the T-DDI of its own seed
     assert all(f"tddi_DDI2025_s{seed}/" in c for c in backbone for seed in [c.split("_s")[-1][:4]])
+    main = _matrix("main")
+    assert len(main) == 24 and main == _matrix("")  # 8 configs x 3 seeds, the default group
+    assert [c.split("--run-name ")[1].split("_DDI2025")[0] for c in main if "_s2026" in c] == [
+        "tddi", "backbone_only", "moeddi", "residual_mlp", "moeddi_uniform_router",
+        "moeddi_random_family", "looped_k1_residual", "looped_k4_residual"]
+    smoke = _matrix("main", SEEDS="2026", SMOKE="1", EPOCHS="40")
+    assert all("--epochs 6 --max-steps-per-epoch 2" in c and "_DDI2025_smoke_s2026" in c
+               for c in smoke) and not any("_e40" in c for c in smoke)
     other = _matrix("baselines", SEEDS="2026", SELECT="accuracy")
     assert all("--selection-metric accuracy" in c and "_sel-accuracy_s2026" in c for c in other)
+
+
+def test_explain_script_names_the_run_of_the_matrix_and_refuses_what_it_cannot_do(tmp_path):
+    def explain(**env):
+        return subprocess.run(
+            ["bash", str(ROOT / "scripts" / "run_explain.sh")], cwd=ROOT, text=True,
+            capture_output=True,
+            env={**os.environ, "STD": "/nowhere", "MOEDDI_RUNS_DIR": str(tmp_path), **env},
+        )
+
+    other = explain(CLEAN="DeepDDI_86")
+    assert other.returncode == 1 and "need CLEAN=DDI2025" in other.stdout
+    for env, folder in (({"EPOCHS": "40"}, "moeddi_DDI2025_e40_s2026"),
+                        ({"SMOKE": "1", "EPOCHS": "40"}, "moeddi_DDI2025_smoke_s2026"),
+                        ({"EPOCHS": "40", "VARIANT": "unseen_drug_one_s2026", "SEED": "2027",
+                          "MODEL": "backbone_only"},
+                         "backbone_only_DDI2025_unseen_drug_one_s2026_e40_s2027")):
+        missing = explain(**env)
+        assert missing.returncode == 1 and f"{folder}/best_DDI2025.pt" in missing.stdout

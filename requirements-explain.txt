@@ -1,0 +1,4 @@
+# Only for the language-model writers of `python -m moeddi.explain` (hf:<model id>).
+# The training code and the tests do not need it.
+#   pip install -r requirements-explain.txt
+transformers>=4.45

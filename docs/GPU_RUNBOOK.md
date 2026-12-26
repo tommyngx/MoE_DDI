@@ -34,6 +34,19 @@ be epoch 0 (= T-DDI). Consequences to report honestly:
 - `no_global` and the standalone looped models cannot import a backbone; they train from
   scratch. `WARM=0` trains everything from scratch (run names get `_cold`) as a second protocol.
 
+## Short version (the one line of work)
+
+```bash
+SMOKE=1 CLEAN=DDI2025 STD=<std> bash scripts/run_matrix.sh      # minutes: every config of group main runs a few steps on this machine
+CLEAN=DDI2025 STD=<std> EPOCHS=<N> bash scripts/run_matrix.sh   # group main: 8 configs x 3 seeds = 24 runs
+python -m moeddi.analysis.summarize_runs --tag DDI2025_e<N>     # the table, with head / medium / tail
+CLEAN=DDI2025 STD=<std> EPOCHS=<N> bash scripts/run_explain.sh  # second task: small language models explain MoEDDI (pip install -r requirements-explain.txt)
+```
+
+On the DGX the cell `run_gpu.py` does the same: `SMOKE=1 GROUP=main` first, then
+`GROUP=main EPOCHS=<N> SEEDS="2026 2027 2028" EXPLAIN=1`. The numbered steps below are the long
+version with the other groups.
+
 ## Steps
 
 1. **Environment** (once per session)
