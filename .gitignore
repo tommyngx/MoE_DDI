@@ -60,4 +60,7 @@ scripts/local*.sh
 *.log
 *.out
 *.synctex.gz
-
+# literature for the explanations: the folder and its README are kept, the texts are not
+!/data/literature/
+/data/literature/*
+!/data/literature/README.md

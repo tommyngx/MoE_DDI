@@ -36,15 +36,13 @@ three fold members, LIME explains them, and PyBioMed computes descriptors.
 - Evaluation can average several checkpoints in one streaming pass and reports predictive
   entropy, ensemble variance, mutual information and a normalised-entropy confidence.
 
-## Reproducing the paper's three-fold protocol (original CSVs, not the clean tables)
+## The paper's three-fold protocol
 
-`moeddi.training.train` stays a single-model runner; `moeddi.training.tddi_cv` builds the three stratified folds over
-train+validation, streams rows without duplicating CSV files, trains all members, averages
-probabilities and writes the ensemble as `best.pt`:
+The runner that rebuilt the three stratified folds (`moeddi.training.tddi_cv`) was removed on
+2026-12-26 with the other parts outside the main line; it is in the git history. Evaluating
+several checkpoints as one ensemble still works:
 
 ```bash
-python -m moeddi.training.tddi_cv --config tddi --data Dataset \
-  --run-dir results/runs/tddi_paper_seed42
 python -m moeddi.training.evaluate --config moeddi \
   --checkpoint results/runs/moeddi_seed42/best.pt results/runs/moeddi_seed43/best.pt \
   --run-dir results/runs/moeddi_ensemble

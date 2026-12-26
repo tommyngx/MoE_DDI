@@ -105,7 +105,6 @@ def _format_model_title(model_name: str | None) -> str:
         "looped_moe": "Looped-MoE",
         "residual_mlp": "Residual MLP",
         "tabtransformer": "TabTransformer",
-        "bishop": "BISHOP",
         "tddi_mlp": "TDDI",
         "linear": "Linear",
         "mlp": "MLP",

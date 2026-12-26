@@ -3,24 +3,18 @@
 # per-sample test probabilities so that paired bootstrap CIs can be computed.
 #
 # Clean, leak-free tables (recommended; no CSV needed):
-#   CLEAN=DDI2025 bash scripts/run_matrix.sh package1
-#   CLEAN=DDI2025 VARIANT=unseen_drug_one_s2026 bash scripts/run_matrix.sh package1
+#   CLEAN=DDI2025 bash scripts/run_matrix.sh
+#   CLEAN=DDI2025 VARIANT=unseen_drug_one_s2026 bash scripts/run_matrix.sh
 # Original CSVs (legacy):
-#   DATA=/path/to/Dataset/DDI2025 SEEDS="2026" bash scripts/run_matrix.sh controls
+#   DATA=/path/to/Dataset/DDI2025 SEEDS="2026" bash scripts/run_matrix.sh
 #
-# groups:  main (default) | baselines | controls | package1 | scaling | looped | variants | all
+# groups:  main (default) | baselines
 #   main     = the one line of evidence of the paper, 8 configs x 3 seeds = 24 runs:
 #              tddi (the published baseline), backbone_only (the fair reference: T-DDI
 #              trained on, no new weight), moeddi (proposed), residual_mlp (dense, same size),
 #              moeddi_uniform_router (no routing), moeddi_random_family (no named families),
 #              looped_k1_residual and looped_k4_residual (does looping help the hybrid?)
-#   variants = the earlier MoE designs (moeddi_legacy, moeddi_light), each from scratch with
-#              its own recipe: a reference for "old against new", not recipe-matched with
-#              package1. Not in it: tabtransformer.yaml (the T-DDI network with another
-#              recipe, no other architecture) and bishop.yaml (not timed at full size yet)
-#   package1 = tddi, moeddi, dense (same total), dense (same active), backbone only (no new
-#              weights, same recipe), 4 router controls
-#              = 9 configs x 3 seeds = 27 runs per dataset/setting
+#   baselines = tddi and moeddi only (a first timing try)
 # options: MOEDDI_RUNS_DIR / MOEDDI_DATA_DIR (heavy folders elsewhere), PYTHON=path/to/python (default: python); SEEDS="2026 2027 2028" (default), DRY_RUN=1 (print only), STD=data/standard
 #          VARIANT = "" | unseen_drug_one_s2026 | unseen_drug_both_s2026
 #          EPOCHS=N      cap the epoch budget (configs say 200); decide it from gpu_preflight
@@ -81,39 +75,20 @@ run() { echo "+ $*"; [[ -n "${DRY_RUN:-}" ]] || "$@"; }
 tddi_for() {
   case "$(basename "$1" .yaml)" in
     tddi|tddi_*) echo "" ;;
-    moeddi_no_global|looped_k1|looped_k2|looped_k4|looped_k8|looped_k4_untied) echo "" ;;
-    moeddi_legacy|moeddi_light|bishop|tabtransformer) echo "" ;;
-    moeddi_s|residual_mlp_s) echo "$S/tddi_s.yaml" ;;
-    moeddi_m|residual_mlp_m) echo "$S/tddi_m.yaml" ;;
     *) echo "$M/tddi.yaml" ;;
   esac
 }
 
 # config groups under src/moeddi/configs/ (a name like models/moeddi.yaml is enough for --config)
-M=models; C=experiments/controls; S=experiments/scaling; L=experiments/looped
+M=models; C=experiments/controls; L=experiments/looped
 baselines=($M/tddi.yaml $M/moeddi.yaml)
-dense=($M/residual_mlp.yaml $C/residual_mlp_active.yaml $C/backbone_only.yaml)
-routers=($C/moeddi_random_family.yaml $C/moeddi_uniform_router.yaml
-         $C/moeddi_dense_router.yaml $C/moeddi_no_global.yaml)
-scaling=($S/tddi_s.yaml $S/moeddi_s.yaml $S/residual_mlp_s.yaml
-         $S/tddi_m.yaml $S/moeddi_m.yaml $S/residual_mlp_m.yaml)
-looped=($L/looped_k1.yaml $L/looped_k2.yaml $L/looped_k4.yaml
-        $L/looped_k8.yaml $L/looped_k4_untied.yaml $L/looped_k4_residual.yaml
-        $L/looped_k1_residual.yaml)
-variants=($M/moeddi_legacy.yaml $M/moeddi_light.yaml)
 main=($M/tddi.yaml $C/backbone_only.yaml $M/moeddi.yaml $M/residual_mlp.yaml
       $C/moeddi_uniform_router.yaml $C/moeddi_random_family.yaml
       $L/looped_k1_residual.yaml $L/looped_k4_residual.yaml)
 case "${GROUP}" in
   main)      CONFIGS=("${main[@]}") ;;
   baselines) CONFIGS=("${baselines[@]}") ;;
-  controls|package1) CONFIGS=("${baselines[@]}" "${dense[@]}" "${routers[@]}") ;;
-  scaling)   CONFIGS=("${scaling[@]}") ;;
-  looped)    CONFIGS=("${looped[@]}") ;;
-  variants)  CONFIGS=("${variants[@]}") ;;
-  all)       CONFIGS=("${baselines[@]}" "${dense[@]}" "${routers[@]}" "${scaling[@]}" "${looped[@]}"
-                      "${variants[@]}") ;;
-  *) echo "unknown group ${GROUP}"; exit 1 ;;
+  *) echo "unknown group ${GROUP} (main | baselines)"; exit 1 ;;
 esac
 
 for config in "${CONFIGS[@]}"; do

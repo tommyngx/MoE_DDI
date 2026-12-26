@@ -573,26 +573,6 @@ def train(config: dict, *, reset_seed: bool = True) -> Path:
     statistics = TrainStatistics.load(stats_path, schema)
     device = select_device(config["training"].get("device", "auto"))
     model = build_model(config, schema).to(device)
-    if hasattr(model, "fit_quantiles") and not config["training"].get("pretrained_checkpoint"):
-        quantile_stream = make_stream(
-            config,
-            schema,
-            "train",
-            max_rows=model.quantile_max_rows,
-            shuffle=False,
-            seed=config["seed"],
-            label_values=statistics.label_values,
-        )
-        normalization = config["preprocessing"].get("normalization", "standardize")
-        feature_batches = (
-            statistics.transform(features, normalization) for features, _ in quantile_stream
-        )
-        rows_seen = model.fit_quantiles(feature_batches, seed=config["seed"])
-        print(
-            f"[train] Fitted BiSHop quantile bins from {rows_seen:,} training rows "
-            f"(reservoir={model.quantile_sample_size:,}).",
-            flush=True,
-        )
     pretrained_path = _load_pretrained_weights(model, config, schema, statistics, device)
     tddi_pretrained_path = _load_tddi_backbone_weights(model, config, schema, statistics)
     criterion = build_loss(config, statistics.class_counts, device)

@@ -11,7 +11,17 @@ whether the pharmacology is right. A text passes (`faithful`) when all checks pa
   families   the family with the largest weight is named, and no family is named that the
              record does not list
   numbers    every percentage in the text is one of the record's (within one point)
-  clean      15 to 130 words, and no dose or advice words
+  clean      15 to 130 words (180 with literature), and no dose or advice words that are
+             not in a given passage
+  grounded   with literature passages: at least one is cited as [L1], every cited tag
+             exists, and the text shares at least three content words with each passage it
+             cites. Without passages: no citation at all
+
+A percentage, a direction word or an advice word that stands in a given passage is allowed.
+`grounded` is about citing what was given; it does not tell whether the passage is true or
+the best one (retrieval is by shared words), and three shared words are a weak test: a text
+that names the drugs and the effect shares them with any passage about that pair. Whether a
+cited passage really supports a sentence needs a reader.
 """
 
 from __future__ import annotations
@@ -19,6 +29,7 @@ from __future__ import annotations
 import re
 
 from moeddi.explain.evidence import FAMILIES
+from moeddi.explain.literature import tokens
 
 STOP = set(
     "a an and are as be by can cause could drug_a drug_b for has in is it its may of on or "
@@ -65,12 +76,16 @@ def families_named(text: str) -> set[str]:
 def check(text: str, record: dict) -> dict[str, bool]:
     lowered = text.lower()
     predicted = record["predicted"]
+    passages = record.get("passages", [])
+    given = " ".join(passage["text"] for passage in passages).lower()
     words = content_words(predicted["text"], record["drug_a"], record["drug_b"])
     found = sum(_stem(word) in lowered for word in words)
     up, down = _directions(predicted["text"])
     said_up, said_down = _directions(text)
     others_up = any(_directions(other["text"])[0] for other in record["alternatives"])
     others_down = any(_directions(other["text"])[1] for other in record["alternatives"])
+    given_up, given_down = _directions(given)  # a direction that a passage states is allowed
+    others_up, others_down = others_up or given_up, others_down or given_down
     direction = (not up or said_up) and (not down or said_down)
     direction = direction and (up or others_up or not said_up)
     direction = direction and (down or others_down or not said_down)
@@ -82,23 +97,32 @@ def check(text: str, record: dict) -> dict[str, bool]:
     allowed = [100 * predicted["probability"]]
     allowed += [100 * other["probability"] for other in record["alternatives"]]
     allowed += [100 * family["weight"] for family in record["families"]]
+    allowed += [float(value) for value in re.findall(r"(\d+(?:\.\d+)?)\s*%", given)]
     stated = [float(value) for value in re.findall(r"(\d+(?:\.\d+)?)\s*%", text)]
     numbers = all(any(abs(value - known) <= 1.0 for known in allowed) for value in stated)
 
+    cited = set(re.findall(r"\[(L\d+)\]", text))
+    known = {passage["id"]: passage["text"] for passage in passages}
+    said = set(tokens(re.sub(r"\[L\d+\]", " ", text)))
+    grounded = cited <= set(known) and bool(cited) == bool(passages)
+    grounded = grounded and all(len(said & set(tokens(known[tag]))) >= 3 for tag in cited)
+
     count = len(text.split())
+    advice = [word for word in ADVICE if word in lowered and word not in given]
     result = {
         "names": record["drug_a"].lower() in lowered and record["drug_b"].lower() in lowered,
         "effect": bool(words) and found / len(words) >= 0.6,
         "direction": direction,
         "families": families,
         "numbers": numbers,
-        "clean": 15 <= count <= 130 and not any(word in lowered for word in ADVICE),
+        "clean": 15 <= count <= (180 if passages else 130) and not advice,
+        "grounded": grounded,
     }
     result["faithful"] = all(result.values())
     return result
 
 
-CHECKS = ("names", "effect", "direction", "families", "numbers", "clean", "faithful")
+CHECKS = ("names", "effect", "direction", "families", "numbers", "clean", "grounded", "faithful")
 
 
 def summarize(rows: list[dict]) -> dict:
@@ -110,6 +134,9 @@ def summarize(rows: list[dict]) -> dict:
     summary = {"pairs": len(rows)}
     summary.update({name: rate(rows, name) for name in CHECKS})
     summary["words"] = round(sum(len(row["text"].split()) for row in rows) / max(len(rows), 1), 1)
+    summary["with_passages"] = round(
+        sum(bool(row.get("passages")) for row in rows) / max(len(rows), 1), 4
+    )
     for group in ("head", "medium", "tail"):
         summary[f"faithful_{group}"] = rate([r for r in rows if r["support_group"] == group])
     summary["faithful_when_model_right"] = rate([r for r in rows if r["correct"]])
@@ -118,7 +145,8 @@ def summarize(rows: list[dict]) -> dict:
 
 
 def table(summaries: dict[str, dict]) -> str:
-    columns = ("pairs", *CHECKS, "words", "faithful_tail", "faithful_when_model_wrong")
+    columns = ("pairs", *CHECKS, "words", "with_passages", "faithful_tail",
+               "faithful_when_model_wrong")
     lines = ["| Writer | " + " | ".join(columns) + " |", "|---|" + "---|" * len(columns)]
     for writer, summary in summaries.items():
         cells = ["n/a" if summary.get(c) is None else str(summary[c]) for c in columns]

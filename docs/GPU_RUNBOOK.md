@@ -15,7 +15,7 @@ timed on a GPU and no real run exists yet**; step 3 produces the timings that de
 On the DGX (data on RDS, project folder `Research/AIDD`) skip steps 1 to 3 below and use two cells of
 [toolkitdata](https://github.com/tommyngx/toolkitdata), folder `train/moeddi/`: `setup.py` on the CPU machine, then `run_gpu.py` on the GPU
 machine (a short try first, then `EPOCHS=` from its preflight). `run_gpu.py` times the configs, stops on the stop conditions below, runs
-`scripts/run_matrix.sh` for the `GROUP=` you give (`baselines` = step 4, `package1` = steps 4 and 5; `VARIANT=`, `CLEAN=`, `SEEDS=` as in step 7) and copies history, logs and weights to RDS `AIDD/runs`, `AIDD/models`, `AIDD/logs` every 5 to 10 epochs. The older single cell
+`scripts/run_matrix.sh` for the `GROUP=` you give (`main` = steps 4 and 5, `baselines` = step 4; `VARIANT=`, `CLEAN=`, `SEEDS=` as in step 7) and copies history, logs and weights to RDS `AIDD/runs`, `AIDD/models`, `AIDD/logs` every 5 to 10 epochs. The older single cell
 `step2_get_on_dgx.py` only does the data part: it copies the pack from RDS, verifies it, unpacks it
 to `/scratch/phenooa/data/MoE_DDI/data/standard`, updates the code and sets `MOEDDI_DATA_DIR` and
 `MOEDDI_RUNS_DIR` (`/scratch/phenooa/runs`); then continue at step 3 by hand with `--std $MOEDDI_DATA_DIR/standard`. Summarise (step 6) after the runs
@@ -31,7 +31,7 @@ be epoch 0 (= T-DDI). Consequences to report honestly:
 - MoE and dense controls differ only in the residual branch (same backbone, same start).
 - Hybrids get T-DDI's epochs **plus** their own; T-DDI alone does not. Compare at equal total
   epochs or state it.
-- `no_global` and the standalone looped models cannot import a backbone; they train from
+- A model without a T-DDI path cannot import a backbone; it trains from
   scratch. `WARM=0` trains everything from scratch (run names get `_cold`) as a second protocol.
 
 ## Short version (the one line of work)
@@ -78,10 +78,10 @@ version with the other groups.
    (`baselines` = T-DDI then MoEDDI per seed; MoEDDI already warm-starts from its seed's T-DDI.)
 5. **Stage 1: the controls**
    ```bash
-   CLEAN=DDI2025 STD=/content/std EPOCHS=<N> bash scripts/run_matrix.sh package1
+   CLEAN=DDI2025 STD=/content/std EPOCHS=<N> bash scripts/run_matrix.sh main
    ```
    Finished runs are skipped, so this also resumes after a disconnect (a run counts as finished
-   when its `test_predictions.npz` exists; that file is written whole or not at all). `package1` = 9 configs
+   when its `test_predictions.npz` exists; that file is written whole or not at all). `main` = 8 configs
    x 3 seeds (every run picks its checkpoint by validation macro-F1: `SELECT=`). Checkpoints are deleted after predictions are saved (T-DDI and seed 2026 kept);
    set `PRUNE=0` to keep all (~0.4 GB each: weights only, no optimizer state).
 6. **Summarise**
@@ -92,7 +92,6 @@ version with the other groups.
    ```
 7. **Next settings** (same two commands, `VARIANT=` set): `unseen_drug_one_s2026`, then
    `unseen_drug_both_s2026`; then `CLEAN=DeepDDI_86`, then `CLEAN=FDA_DDI_92` (random only).
-   `scaling` and `looped` only after step 6 looks real.
 8. **Save**: run the notebook from the Drive project folder so `results/` lives on Drive and survives a
    session reset (warm starts need the T-DDI checkpoints, which are never pruned).
 

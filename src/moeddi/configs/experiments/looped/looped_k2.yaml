@@ -1,8 +1,0 @@
-# UNEVALUATED hypothesis: standalone Looped-MoE (~1.4M parameters).
-# Derived from configs/moeddi.yaml (DDI2025). Run with: --data <path>/Dataset/DDI2025 --seed N
-extends: ../../models/looped_moe.yaml
-run_name: looped_k2
-model:
-  loops: 2
-training:
-  run_dir: results/runs/looped_k2

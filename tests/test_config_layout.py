@@ -16,7 +16,7 @@ ALL_CONFIGS = sorted(CONFIG_DIR.rglob("*.yaml"))
 
 
 def test_every_shipped_config_loads_and_validates():
-    assert len(ALL_CONFIGS) >= 30
+    assert len(ALL_CONFIGS) >= 15
     for path in ALL_CONFIGS:
         config = load_config(path)
         assert "extends" not in config
@@ -82,10 +82,10 @@ def test_every_config_run_matrix_uses_exists():
     env = {**os.environ, "DRY_RUN": "1", "CLEAN": "FDA_DDI_92", "SEEDS": "2026"}
     env["STD"] = "/nonexistent"
     out = subprocess.run(
-        ["bash", str(ROOT / "scripts" / "run_matrix.sh"), "all"],
+        ["bash", str(ROOT / "scripts" / "run_matrix.sh"), "main"],
         env=env, cwd=ROOT, capture_output=True, text=True, check=True,
     ).stdout
     names = sorted(set(re.findall(r"--config (\S+)", out)))
-    assert len(names) >= 20
+    assert len(names) == 8
     for name in names:
         resolve_config_path(name)  # raises when a group lists a config that is not shipped

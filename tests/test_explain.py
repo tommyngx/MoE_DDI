@@ -12,6 +12,7 @@ from moeddi.data.clean_data import apply_clean_source
 from moeddi.explain import __main__ as explain_cli
 from moeddi.explain import lm
 from moeddi.explain.evidence import FAMILIES, build_records, choose_rows, fill, load_types
+from moeddi.explain.literature import Literature, attach_passages, load_passages, split_passages
 from moeddi.explain.score import check, families_named, summarize
 from moeddi.training import engine
 
@@ -209,11 +210,11 @@ def test_summary_splits_by_group_and_by_right_or_wrong_prediction():
     rows = [
         {"text": "a b c", "checks": {name: True for name in
                                       ("names", "effect", "direction", "families", "numbers",
-                                       "clean", "faithful")},
+                                       "clean", "grounded", "faithful")},
          "support_group": "tail", "correct": False},
         {"text": "a b", "checks": {**{name: True for name in
                                       ("names", "effect", "direction", "families", "numbers",
-                                       "clean")}, "faithful": False},
+                                       "clean", "grounded")}, "faithful": False},
          "support_group": "head", "correct": True},
     ]
     summary = summarize(rows)
@@ -250,3 +251,93 @@ def test_writers_are_chosen_by_name_and_ollama_is_asked_without_sampling(monkeyp
     assert sent["options"]["temperature"] == 0 and sent["stream"] is False
     assert sent["messages"][0]["role"] == "system"
     assert "hypotension" in sent["messages"][1]["content"]
+
+
+# ---------------------------------------------------------------- literature (RAG)
+HYPOTENSION = ("Concomitant use of ALPHA with nitrates such as BETAMOL causes marked hypotension. "
+               "The fall in blood pressure can be severe, so clinicians should avoid the pair.")
+BLEEDING = "Warfarin with aspirin raises the risk of bleeding. Monitor the INR closely."
+
+
+def _library(tmp_path):
+    folder = tmp_path / "literature"
+    folder.mkdir()
+    (folder / "README.md").write_text("how to use this folder")
+    (folder / "nitrates.txt").write_text(
+        HYPOTENSION + "\n\n" + "Unrelated text about storage. " * 30)
+    (folder / "notes.jsonl").write_text(
+        json.dumps({"text": BLEEDING, "source": "Handbook 2020"}) + "\n\n"
+        + json.dumps({"text": "Grapefruit juice inhibits CYP3A4.", "title": "Food effects"}) + "\n")
+    return folder
+
+
+def test_literature_folder_is_read_into_passages_with_their_source(tmp_path):
+    passages = load_passages(_library(tmp_path))
+    sources = [passage["source"] for passage in passages]
+    assert "README.md" not in sources and "nitrates.txt" in sources
+    assert "Handbook 2020" in sources and "Food effects" in sources
+    assert load_passages(tmp_path / "nowhere") == []
+    long_text = " ".join(f"Sentence number {i} has six words." for i in range(100))
+    pieces = split_passages(long_text)
+    assert len(pieces) >= 4 and all(len(piece.split()) <= 126 for piece in pieces)
+    assert " ".join(pieces) == long_text  # nothing lost, nothing repeated
+
+
+def test_search_finds_the_passage_about_the_pair_and_nothing_without_shared_words(tmp_path):
+    library = Literature.from_folder(_library(tmp_path))
+    best = library.search("ALPHA BETAMOL risk of hypotension increased", top=2)
+    assert best[0]["source"] == "nitrates.txt" and "hypotension" in best[0]["text"]
+    assert library.search("bleeding with warfarin")[0]["source"] == "Handbook 2020"
+    assert library.search("zzzz qqqq") == [] and len(Literature([])) == 0
+
+
+def test_passages_are_cited_and_the_citation_is_checked(tmp_path):
+    types = load_types()
+    record = _record(29, types)  # ALPHA + BETAMOL: hypotension increased
+    library = Literature.from_folder(_library(tmp_path))
+    assert attach_passages([record], library) == 1
+    assert record["passages"][0]["id"] == "L1" and record["passages"][0]["source"] == "nitrates.txt"
+    assert "[L1] (nitrates.txt)" in lm.facts(record)
+    good = lm.template_text(record)
+    assert "[L1]" in good and check(good, record)["faithful"]
+
+    def failed(text):
+        return sorted(name for name, passed in check(text, record).items() if not passed)
+
+    assert failed(good.replace("[L1]", "[L9]")) == ["faithful", "grounded"]  # no such passage
+    assert failed(good.replace(" [L1]", "")) == ["faithful", "grounded"]  # nothing cited
+    bare = lm.template_text({**record, "passages": []})
+    # a cited passage that shares no words with the text does not support it
+    off_topic = {**record, "passages": [{"id": "L1", "source": "x",
+                                         "text": "Grapefruit juice inhibits CYP3A4 enzymes."}]}
+    assert not check(bare + " As shown in [L1].", off_topic)["grounded"]
+    # advice is allowed when the cited passage gives it, and only then
+    with_advice = good + " Clinicians should avoid the pair [L1]."
+    assert check(with_advice, record)["clean"]
+    assert not check(bare + " Patients should avoid it.", {**record, "passages": []})["clean"]
+    # without literature a text must not cite, and the plain template stays faithful
+    nothing = {**record, "passages": []}
+    assert check(lm.template_text(nothing), nothing)["faithful"]
+    assert not check(lm.template_text(nothing) + " [L1]", nothing)["grounded"]
+
+
+def test_the_command_attaches_literature_and_reports_coverage(trained, tmp_path):
+    config, checkpoint = trained
+    folder = tmp_path / "literature"
+    folder.mkdir()
+    (folder / "all.txt").write_text(
+        "DRUG3A and DRUG7B: the metabolism can be decreased. CNS depression is reported "
+        "with several pairs, and the risk of hypotension and of bleeding is increased.")
+    messages = []
+    summaries = explain_cli.run(config, checkpoint, tmp_path / "out", ["template"], count=15,
+                                seed=0, device="cpu", literature=folder, log=messages.append)
+    assert any("literature: 1 passages" in message for message in messages)
+    records = [json.loads(line) for line in
+               (tmp_path / "out" / "evidence.jsonl").read_text().splitlines()]
+    assert all(record["passages"] and record["passages"][0]["id"] == "L1" for record in records)
+    assert summaries["template"]["with_passages"] == 1.0
+    assert summaries["template"]["grounded"] == 1.0 and summaries["template"]["faithful"] == 1.0
+    none = explain_cli.run(config, checkpoint, tmp_path / "out2", ["template"], count=5, seed=0,
+                           device="cpu", literature=tmp_path / "nowhere", log=messages.append)
+    assert none["template"]["with_passages"] == 0.0 and none["template"]["faithful"] == 1.0
+    assert any("no literature" in message for message in messages)

@@ -17,7 +17,9 @@ SYSTEM = (
     "confident it is, and which descriptor families of the molecules it relied on "
     "(call the families by the names you are given). "
     "Do not add mechanisms, doses, advice or numbers that are not in the facts. "
-    "Write two or three plain sentences and nothing else."
+    "If literature passages are given, also say what they tell about this interaction, "
+    "use nothing beyond them, and cite each passage you use by its tag, like [L1]. "
+    "Write two to four plain sentences and nothing else."
 )
 
 # Small, open, not gated (Apache-2.0, Apache-2.0, MIT): 0.36, 1.5 and 3.8 billion weights.
@@ -53,6 +55,12 @@ def facts(record: dict) -> str:
         ]
     else:
         lines.append("Descriptor families the model relied on: not available for this model")
+    if record.get("passages"):
+        lines.append("Literature passages (cite the ones you use by their tag):")
+        lines += [
+            f"[{passage['id']}] ({passage['source']}) {passage['text']}"
+            for passage in record["passages"]
+        ]
     return "\n".join(lines)
 
 
@@ -75,6 +83,9 @@ def template_text(record: dict) -> str:
             for family in record["families"]
         ]
         text += " The model relied on " + " and ".join(parts) + "."
+    for passage in record.get("passages", [])[:1]:  # the best passage, word for word
+        first = passage["text"].split(". ")[0].rstrip(".")
+        text += f" The literature says: {first} [{passage['id']}]."
     return text
 
 

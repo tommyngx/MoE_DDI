@@ -55,7 +55,6 @@ def build_parser() -> argparse.ArgumentParser:
             "tddi_mlp",
             "mlp",
             "linear",
-            "bishop",
         ],
     )
     parser.add_argument("--batch-size", type=int)

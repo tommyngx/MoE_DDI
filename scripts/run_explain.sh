@@ -13,7 +13,8 @@
 #          SMOKE=1  the run of a smoke matrix, 20 pairs, template only unless WRITERS is set
 #          RUN_NAME=<folder> to name the run yourself; OUT=<folder> for the results (default
 #          <run>/explain); STD, MOEDDI_RUNS_DIR, PYTHON as in run_matrix.sh.
-#          Only DDI2025 has the sentences of the interaction types.
+#          LITERATURE=<folder of texts to cite> (default <data>/literature, see
+#          data/literature/README.md). Only DDI2025 has the sentences of the interaction types.
 set -euo pipefail
 export PYTHONPATH="$(cd "$(dirname "$0")/.." && pwd)/src${PYTHONPATH:+:$PYTHONPATH}"
 RUNS="${MOEDDI_RUNS_DIR:-results/runs}"
@@ -35,6 +36,7 @@ elif [[ -n "${SMOKE:-}" ]]; then WRITER_ARGS=(--writers template); fi
 if [[ -n "${SMOKE:-}" ]]; then COUNT="${COUNT_SMOKE:-20}"; fi
 OUT_ARGS=()
 if [[ -n "${OUT:-}" ]]; then OUT_ARGS=(--out "${OUT}"); fi
+if [[ -n "${LITERATURE:-}" ]]; then OUT_ARGS+=(--literature "${LITERATURE}"); fi
 echo "+ explain ${RUN_NAME} (${COUNT} pairs)"
 "${PYTHON:-python}" -m moeddi.explain --config "${MODEL}" --checkpoint "${CHECKPOINT}" \
   --clean-dir "${STD}" ${VARIANT_ARGS[@]+"${VARIANT_ARGS[@]}"} --count "${COUNT}" \

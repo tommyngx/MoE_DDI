@@ -57,27 +57,21 @@ def _matrix(group, **env):
 
 
 def test_every_run_of_the_matrix_is_selected_by_the_same_metric():
-    commands = _matrix("all", SEEDS="2026")
-    # 9 package1 + 6 scaling + 7 looped + 2 variants
-    assert len(commands) == 24 and all("--selection-metric macro_f1" in c for c in commands)
-    cold = ("moeddi_legacy", "moeddi_light", "looped_k4_DDI2025")
-    assert not any("--tddi-pretrain" in c for c in commands if any(name in c for name in cold))
-    assert all("--tddi-pretrain" in c for c in commands if "_residual_DDI2025" in c)
-    package = _matrix("package1")
-    assert len(package) == 27  # 9 configs x 3 seeds
-    backbone = [c for c in package if "backbone_only" in c]
-    assert len(backbone) == 3 and all("--tddi-pretrain" in c for c in backbone)
-    # each warm start names the T-DDI of its own seed
-    assert all(f"tddi_DDI2025_s{seed}/" in c for c in backbone for seed in [c.split("_s")[-1][:4]])
     main = _matrix("main")
     assert len(main) == 24 and main == _matrix("")  # 8 configs x 3 seeds, the default group
+    assert all("--selection-metric macro_f1" in c for c in main)
     assert [c.split("--run-name ")[1].split("_DDI2025")[0] for c in main if "_s2026" in c] == [
         "tddi", "backbone_only", "moeddi", "residual_mlp", "moeddi_uniform_router",
         "moeddi_random_family", "looped_k1_residual", "looped_k4_residual"]
+    # every model but the baseline starts from the T-DDI of its own seed
+    warm = [c for c in main if "--run-name tddi_" not in c]
+    assert len(warm) == 21 and all("--tddi-pretrain" in c for c in warm)
+    assert all(f"tddi_DDI2025_s{c.split('_s')[-1][:4]}/" in c for c in warm)
     smoke = _matrix("main", SEEDS="2026", SMOKE="1", EPOCHS="40")
     assert all("--epochs 6 --max-steps-per-epoch 2" in c and "_DDI2025_smoke_s2026" in c
                for c in smoke) and not any("_e40" in c for c in smoke)
     other = _matrix("baselines", SEEDS="2026", SELECT="accuracy")
+    assert len(other) == 2
     assert all("--selection-metric accuracy" in c and "_sel-accuracy_s2026" in c for c in other)
 
 

@@ -216,22 +216,12 @@ def validate_config(config: dict[str, Any]) -> None:
         "moeddi",
         "looped_moe",
         "residual_mlp",
-        "bishop",
     }:
         raise ValueError(f"Unsupported model.name: {config['model']['name']}")
     if config["model"]["name"] == "looped_moe":
         model = config["model"]
         if model.get("model_dim", 128) % model.get("num_heads", 4):
             raise ValueError("looped_moe model_dim must be divisible by num_heads")
-    if config["model"]["name"] == "bishop":
-        model = config["model"]
-        if model.get("model_dim", 128) % model.get("num_heads", 4):
-            raise ValueError("bishop model_dim must be divisible by num_heads")
-        if (
-            model.get("decoder_layers", model.get("encoder_layers", 2) + 1)
-            > model.get("encoder_layers", 2) + 1
-        ):
-            raise ValueError("bishop decoder_layers cannot exceed encoder_layers + 1")
     if config["loss"]["name"] not in {"cross_entropy", "focal"}:
         raise ValueError(f"Unsupported loss.name: {config['loss']['name']}")
     if config["loss"]["class_weighting"] not in {

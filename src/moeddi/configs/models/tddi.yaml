@@ -1,8 +1,7 @@
 seed: 42
 run_name: tddi_seed42
 
-# `python src/train.py` trains one corrected functional member.
-# Use `python src/tddi_cv.py` for the paper's train+validation 3-fold ensemble.
+# One corrected functional member (the paper's 3-fold ensemble runner was removed on 2026-12-26; see git history).
 
 data:
   root: Dataset

@@ -31,7 +31,6 @@ scaffold = ["rdkit>=2024.9"]
 [project.scripts]
 moeddi = "moeddi.cli:main"
 moeddi-train = "moeddi.training.train:main"
-moeddi-tddi-cv = "moeddi.training.tddi_cv:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/moeddi"]  # configs/*.yaml ship inside the package

@@ -9,9 +9,8 @@ single-file configs (checked key by key when this layout was introduced).
 
 | Folder | Purpose |
 |---|---|
-| `models/` | One full definition per model family: `tddi`, `moeddi`, `residual_mlp`, `looped_moe`, `bishop`, `tabtransformer`, `moeddi_light`, `moeddi_legacy`. Runnable on their own. |
+| `models/` | One full definition per model family: `tddi`, `moeddi`, `residual_mlp`, `looped_moe` (and `tabtransformer`: the T-DDI network with another recipe, base of two profiles). Runnable on their own. |
 | `experiments/controls/` | Router and dense controls (a few lines each, `extends` a model) |
-| `experiments/scaling/` | Size tiers; **generated** by `scripts/make_scaling_configs.py` |
 | `experiments/looped/` | Looped-MoE variants (hypothesis, not evaluated) |
 | `profiles/` | Per-dataset CSV profiles (DeepDDI, DDI-FDA2026) and `smoke.yaml` |
 | `splits/` | Small split manifests (`.npz` + `.json`) written by `scripts/make_splits.sh` |
